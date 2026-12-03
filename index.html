@@ -551,6 +551,16 @@ const GAMES = {
       ['review', '배운 단 복습']
     ]
   },
+  clock: {
+    title: '시계 연습장', file: 'games/clock.html',
+    levels: ['1 분 숫자 도움 보기', '2 도움 없이'],
+    modes: [
+      ['read-half', '시계 보고 맞히기 · 몇 시, 몇 시 반'], ['set-half', '바늘 돌려 맞추기 · 몇 시, 몇 시 반'],
+      ['read-5', '시계 보고 맞히기 · 몇 시 몇 분 (5분)'], ['set-5', '바늘 돌려 맞추기 · 몇 시 몇 분 (5분)'],
+      ['before', '몇 시 몇 분 전'], ['read-1', '시계 보고 맞히기 · 몇 시 몇 분 (1분)'], ['set-1', '바늘 돌려 맞추기 · 몇 시 몇 분 (1분)'],
+      ['mix', '모두 섞어서']
+    ]
+  },
   rain: {
     title: '구구단 타자 연습', file: 'games/gugu-type.html', timed: true,
     levels: ['1 느리게', '2 보통', '3 빠르게'],
@@ -821,7 +831,7 @@ function pinScreen(sid) {
 /* ================= 학생 화면 ================= */
 async function studentHome(sid, tab = 'today', opt = {}) {
   const s = C.students[sid]; if (!s) return start();
-  const [data, rank] = await Promise.all([loadStudentData(sid), tab === 'today' ? DB.get('rank') : null]);
+  const [data, rank] = await Promise.all([loadStudentData(sid), tab === 'today' ? DB.get(rankPath()) : null]);
   VIEW = { role: 'student', sid, data, tab, rank: rank || {} };
   const st = streak(data);
   const bar = `<div class="appbar"><p class="who">${esc(s.name)}의 학습장<small>${dateLabel(today())}${st ? ` · ${st}일 연속 공부 중` : ''}</small></p>
@@ -970,6 +980,11 @@ function openGame(sid, date, task, opt = {}) {
 /* ================= 구구단 산성비 기록 경쟁 ================= */
 const RAIN_MODES = GAMES.rain.modes;
 const LV_NAME = ['', '느리게', '보통', '빠르게'];
+/* 기록 경쟁 시간: 선생님 화면 > 설정·백업에서 바꿔요. 순위는 시간마다 따로 쌓여요. */
+const RACE_TIMES = [60, 90, 120, 180, 240, 300];
+const raceTime = () => RACE_TIMES.includes(+C.config.raceTime) ? +C.config.raceTime : 180;
+const timeLabel = t => t % 60 === 0 ? `${t / 60}분` : t > 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`;
+const rankPath = () => `rank/t${raceTime()}`;
 function rankBoardHTML(rank, mode, me) {
   const rows = Object.entries((rank || {})[mode] || {}).filter(([sid]) => C.students[sid]).map(([sid, r]) => ({ sid, ...r })).sort((a, b) => b.score - a.score || a.at - b.at);
   if (!rows.length) return '<p class="empty">아직 이 단의 기록이 없어요. 첫 기록의 주인공이 되어 봐요!</p>';
@@ -978,10 +993,10 @@ function rankBoardHTML(rank, mode, me) {
 const modePills = (cur, attr) => `<div class="checks">${RAIN_MODES.map(([k, v]) => `<button type="button" class="pill ${k === cur ? 'on' : ''}" data-${attr}="${k}">${v}</button>`).join('')}</div>`;
 function rainBoxHTML(sid) {
   const mode = ls.get('lp.rainmode') || 'gugu-2', lv = +(ls.get('lp.rainlv') || 1), my = ((VIEW.rank || {})[mode] || {})[sid];
-  return `<div class="sec-title"><h2>구구단 타자 연습 · 기록 경쟁</h2><p class="small">1분 동안 누가 점수를 더 많이 모을까요? 과제를 다 하고 도전해 봐요</p></div>
+  return `<div class="sec-title"><h2>구구단 타자 연습 · 기록 경쟁</h2><p class="small">${timeLabel(raceTime())} 동안 누가 점수를 더 많이 모을까요? 과제를 다 하고 도전해 봐요</p></div>
     <p class="label" style="margin-top:12px">단 고르기</p>${modePills(mode, 'rm')}
     <p class="label" style="margin-top:12px">빠르기</p><div class="checks">${[1, 2, 3].map(v => `<button type="button" class="pill ${v === lv ? 'on' : ''}" data-rl="${v}">${v} ${LV_NAME[v]}</button>`).join('')}</div>
-    <div class="raingo"><p>내 최고 기록 <b>${my ? my.score : 0}점</b>${my ? ` · 최대 콤보 ${my.combo || 0}` : ''}<br><span class="small">1분을 끝까지 하면 기록이 순위표에 올라가요</span></p><button class="btn blue big" type="button" id="rgo">${esc(RAIN_MODES.find(m => m[0] === mode)[1])} 도전하기</button></div>
+    <div class="raingo"><p>내 최고 기록 <b>${my ? my.score : 0}점</b>${my ? ` · 최대 콤보 ${my.combo || 0}` : ''}<br><span class="small">${timeLabel(raceTime())}을 끝까지 하면 기록이 순위표에 올라가요</span></p><button class="btn blue big" type="button" id="rgo">${esc(RAIN_MODES.find(m => m[0] === mode)[1])} 도전하기</button></div>
     <p class="label" style="margin-top:16px">${esc(RAIN_MODES.find(m => m[0] === mode)[1])} 순위</p>${rankBoardHTML(VIEW.rank, mode, sid)}`;
 }
 function wireRainBox(sid) {
@@ -990,10 +1005,10 @@ function wireRainBox(sid) {
   $$('[data-rm]', box).forEach(b => b.onclick = () => { ls.set('lp.rainmode', b.dataset.rm); redraw(); });
   $$('[data-rl]', box).forEach(b => b.onclick = () => { ls.set('lp.rainlv', b.dataset.rl); redraw(); });
   $('#rgo', box).onclick = () => { const mode = ls.get('lp.rainmode') || 'gugu-2', lv = +(ls.get('lp.rainlv') || 1), my = ((VIEW.rank || {})[mode] || {})[sid];
-    openGame(sid, today(), { id: 'free', free: true, type: 'game', game: { app: 'rain', mode, level: lv, time: 60, goal: 0 } }); };
+    openGame(sid, today(), { id: 'free', free: true, type: 'game', game: { app: 'rain', mode, level: lv, time: raceTime(), goal: 0 } }); };
 }
 async function updateRank(sid, mode, m) {
-  if (!m.score || !m.achieved || (m.time || 60) !== 60) return false; const p = `rank/${mode}/${sid}`, r = await DB.get(p);
+  if (!m.score || !m.achieved || (m.time || 60) !== raceTime()) return false; const p = `${rankPath()}/${mode}/${sid}`, r = await DB.get(p);
   if (r && r.score >= m.score) return false;
   await DB.set(p, { score: m.score, cleared: m.solved || 0, combo: m.combo || 0, level: m.level || 1, at: Date.now() }); return true;
 }
@@ -1067,20 +1082,20 @@ async function tDash() {
   const list = studentList(); if (!list.length) return `<p class="empty">학생 관리에서 학생을 먼저 등록해 주세요.</p>`;
   const all = await Promise.all(list.map(s => loadStudentData(s.id)));
   const d = today(), monday = addDays(d, -((parseYmd(d).getDay() + 6) % 7));
-  VIEW.rank = (await DB.get('rank')) || {};
+  VIEW.rank = (await DB.get(rankPath())) || {};
   return `<div class="grid-dash">${list.map((s, i) => { const data = all[i], td = dayStats(data, d); let wn = 0, wd = 0; for (let k = 0; k < 7; k++) { const x = dayStats(data, addDays(monday, k)); wn += x.n; wd += x.done; }
     let last = 0; for (const dd in data.results) for (const id in data.results[dd]) last = Math.max(last, (data.results[dd][id] || {}).at || 0);
     return `<section class="sheet scard"><h3><span class="swatch" style="background:${esc(s.color || COLORS[0])}"></span>${esc(s.name)}</h3>
       <dl class="kv"><div><dt>오늘</dt><dd>${td.done}<small> / ${td.n}</small></dd></div><div><dt>이번 주</dt><dd>${wn ? Math.round(wd / wn * 100) : 0}<small>%</small></dd></div><div><dt>연속</dt><dd>${streak(data)}<small>일</small></dd></div></dl>
       <p class="recent">${last ? `마지막 공부 ${shortDate(ymd(new Date(last)))} ${pad(new Date(last).getHours())}:${pad(new Date(last).getMinutes())}` : '아직 공부한 기록이 없어요'}</p>
       <div class="row"><button class="btn sm" type="button" data-pf="${s.id}">포트폴리오</button><button class="btn ghost sm" type="button" data-give="${s.id}">과제 주기</button></div></section>`; }).join('')}</div>
-  <section class="sheet" id="trank"><div class="sec-title"><h2>구구단 타자 연습 순위 (1분 기록)</h2><p class="small">학생들이 오늘 과제 아래에서 도전한 기록이에요</p></div><div style="margin-top:10px">${modePills(VIEW.tmode || 'gugu-2', 'tm')}</div><div id="tboard" style="margin-top:12px">${rankBoardHTML(VIEW.rank, VIEW.tmode || 'gugu-2')}</div>
+  <section class="sheet" id="trank"><div class="sec-title"><h2>구구단 타자 연습 순위 (${timeLabel(raceTime())} 기록)</h2><p class="small">학생들이 오늘 과제 아래에서 도전한 기록이에요. 시간은 설정·백업에서 바꿔요</p></div><div style="margin-top:10px">${modePills(VIEW.tmode || 'gugu-2', 'tm')}</div><div id="tboard" style="margin-top:12px">${rankBoardHTML(VIEW.rank, VIEW.tmode || 'gugu-2')}</div>
     <div class="actions"><button class="btn ghost sm" type="button" id="rreset">이 단 순위 지우기</button></div></section>`;
 }
 WIRE.dash = () => {
   const tm = () => VIEW.tmode || 'gugu-2';
   $$('[data-tm]').forEach(b => b.onclick = () => { VIEW.tmode = b.dataset.tm; $$('[data-tm]').forEach(x => x.classList.toggle('on', x === b)); $('#tboard').innerHTML = rankBoardHTML(VIEW.rank, tm()); });
-  if ($('#rreset')) $('#rreset').onclick = async e => { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '정말 지우기'; b.classList.add('danger'); return; } await DB.remove('rank/' + tm()); delete VIEW.rank[tm()]; b.dataset.sure = ''; b.textContent = '이 단 순위 지우기'; b.classList.remove('danger'); $('#tboard').innerHTML = rankBoardHTML(VIEW.rank, tm()); toast('순위를 지웠어요.'); }; $$('[data-pf]').forEach(b => b.onclick = () => teacher('pf', { sid: b.dataset.pf })); $$('[data-give]').forEach(b => b.onclick = () => teacher('cal', { sids: [b.dataset.give] })); };
+  if ($('#rreset')) $('#rreset').onclick = async e => { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '정말 지우기'; b.classList.add('danger'); return; } await DB.remove(`${rankPath()}/${tm()}`); delete VIEW.rank[tm()]; b.dataset.sure = ''; b.textContent = '이 단 순위 지우기'; b.classList.remove('danger'); $('#tboard').innerHTML = rankBoardHTML(VIEW.rank, tm()); toast('순위를 지웠어요.'); }; $$('[data-pf]').forEach(b => b.onclick = () => teacher('pf', { sid: b.dataset.pf })); $$('[data-give]').forEach(b => b.onclick = () => teacher('cal', { sids: [b.dataset.give] })); };
 async function tPortfolio(opt) { const data = await loadStudentData(opt.sid); VIEW.sid = opt.sid; VIEW.data = data; return `<button class="btn ghost sm back noprint" type="button" id="pfb">← 학생 현황</button>` + portfolioHTML(opt.sid, data, true); }
 WIRE.pf = () => { $('#pfb').onclick = () => teacher('dash'); wirePortfolio(); };
 
@@ -1132,7 +1147,7 @@ function taskEditor({ sids, date, task, tid, copy }) {
     $('#gbox', ov).innerHTML = `<label class="field"><span>게임</span><select class="in" id="gapp">${Object.entries(GAMES).map(([k, v]) => `<option value="${k}" ${k === app ? 'selected' : ''}>${v.title}</option>`).join('')}</select></label>
       <label class="field"><span>내용</span><select class="in" id="gmode">${G.modes.map(m => `<option value="${m[0]}" ${m[0] === mode ? 'selected' : ''}>${m[1]}</option>`).join('')}</select></label>
       <label class="field gl"><span>방법·레벨</span><select class="in" id="glv">${G.levels.map((l, i) => `<option value="${i+1}" ${i+1 === (g0.level || 1) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="field gtm"><span>시간</span><select class="in" id="gtime">${[60, 90, 120, 180].map(t => `<option value="${t}" ${t === (g0.time || 60) ? 'selected' : ''}>${t}초${t === 60 ? ' (기록 경쟁과 같은 시간)' : ''}</option>`).join('')}</select></label>
+      <label class="field gtm"><span>시간</span><select class="in" id="gtime">${RACE_TIMES.map(t => `<option value="${t}" ${t === (g0.time || raceTime()) ? 'selected' : ''}>${timeLabel(t)}${t === raceTime() ? ' (기록 경쟁과 같은 시간)' : ''}</option>`).join('')}</select></label>
       <label class="field gl gg"><span>목표 점수</span><input class="in" type="number" id="ggoal" min="10" max="1000" step="10" value="${g0.goal || 50}"></label>
       <label class="field gw" style="grid-column:1/-1"><span>낱말 (한 줄에 하나 · '보이는 말 = 쓸 말'로 쓰면 문제처럼 나와요)</span><textarea class="in" id="gwords" rows="6" placeholder="예)&#10;반지름&#10;원의 둘레 = 원주&#10;3 × 4 = 12">${esc(g0.words || '')}</textarea></label>`;
     const syncOnce = () => { const mi = modeInfo($('#gapp', ov).value, $('#gmode', ov).value), timed = !!GAMES[$('#gapp', ov).value].timed; $$('.gl', ov).forEach(x => x.hidden = mi.once); $$('.gg', ov).forEach(x => x.hidden = mi.once || timed); $$('.gtm', ov).forEach(x => x.hidden = !timed); $$('.gw', ov).forEach(x => x.hidden = !mi.words); };
@@ -1147,7 +1162,7 @@ function taskEditor({ sids, date, task, tid, copy }) {
     const fbe = $('#efb', ov), err = m => { fbe.className = 'fb wrong'; fbe.textContent = m; };
     const ty = $('input[name=ty]:checked', ov).value, rec = { type: ty, note: $('#note', ov).value.trim() || null, order: Date.now(), created: Date.now() };
     if (ty === 'game') { const mo = $('#gmode', ov).value, once = modeInfo($('#gapp', ov).value, mo).once; rec.game = { app: $('#gapp', ov).value, mode: mo, level: once ? 1 : +$('#glv', ov).value, goal: once ? 0 : Math.max(10, +$('#ggoal', ov).value || 50) };
-      if (GAMES[rec.game.app].timed) { rec.game.time = +$('#gtime', ov).value || 60; rec.game.goal = 0; }
+      if (GAMES[rec.game.app].timed) { rec.game.time = +$('#gtime', ov).value || raceTime(); rec.game.goal = 0; }
       if (modeInfo(rec.game.app, mo).words) { const wv = $('#gwords', ov).value.trim(); if (wv.split(/\n|,/).filter(x => x.trim()).length < 3) return err('낱말을 3개 이상 써 주세요.'); rec.game.words = wv; } }
     else if (ty === 'quiz') { if (!$('#qset', ov)) return err('문제 세트를 먼저 만들어 주세요.'); rec.setId = $('#qset', ov).value; }
     else rec.bundle = $('#bsel', ov).value;
@@ -1246,7 +1261,7 @@ async function tStu() {
 WIRE.stu = () => {
   $('#sadd').onclick = () => stuEditor(null);
   $$('[data-se]').forEach(b => b.onclick = () => stuEditor(b.dataset.se));
-  $$('[data-sd]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '기록까지 삭제'; b.classList.add('danger'); toast('한 번 더 누르면 이 학생의 과제와 기록이 모두 지워져요.'); return; } const id = b.dataset.sd; await Promise.all(['students', 'tasks', 'results', 'logs', 'facts'].map(k => DB.remove(`${k}/${id}`))); await Promise.all(RAIN_MODES.map(([m]) => DB.remove(`rank/${m}/${id}`))); if (ls.get('lp.me') === id) ls.set('lp.me', null); toast('학생을 삭제했어요.'); teacher('stu'); });
+  $$('[data-sd]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '기록까지 삭제'; b.classList.add('danger'); toast('한 번 더 누르면 이 학생의 과제와 기록이 모두 지워져요.'); return; } const id = b.dataset.sd; await Promise.all(['students', 'tasks', 'results', 'logs', 'facts'].map(k => DB.remove(`${k}/${id}`))); await Promise.all(RACE_TIMES.flatMap(t => RAIN_MODES.map(([m]) => DB.remove(`rank/t${t}/${m}/${id}`)))); if (ls.get('lp.me') === id) ls.set('lp.me', null); toast('학생을 삭제했어요.'); teacher('stu'); });
 };
 function stuEditor(id) {
   const s = id ? C.students[id] : { name: '', pin: String(Math.floor(1000 + Math.random() * 9000)), color: COLORS[studentList().length % COLORS.length] };
@@ -1263,13 +1278,14 @@ function stuEditor(id) {
 
 /* --- 설정·백업 --- */
 async function tSettings() {
-  return `<section class="sheet"><h2>설정</h2><div class="formgrid" style="margin-top:12px"><label class="field"><span>학습장 이름 (처음 화면 제목)</span><input class="in" id="ttl" value="${esc(C.config.title || '우리 반 학습장')}"></label><label class="field"><span>새 선생님 비밀번호 (바꿀 때만)</span><input class="in" type="password" id="np" autocomplete="new-password"></label></div><div class="actions"><button class="btn" type="button" id="cfgsv">설정 저장</button></div></section>
+  return `<section class="sheet"><h2>설정</h2><div class="formgrid" style="margin-top:12px"><label class="field"><span>학습장 이름 (처음 화면 제목)</span><input class="in" id="ttl" value="${esc(C.config.title || '우리 반 학습장')}"></label><label class="field"><span>새 선생님 비밀번호 (바꿀 때만)</span><input class="in" type="password" id="np" autocomplete="new-password"></label>
+    <label class="field"><span>구구단 타자 연습 기록 경쟁 시간</span><select class="in" id="rt">${RACE_TIMES.map(t => `<option value="${t}" ${t === raceTime() ? 'selected' : ''}>${timeLabel(t)}</option>`).join('')}</select><span class="small" style="font-weight:400">순위는 시간마다 따로 쌓여요. 다른 시간으로 바꾸면 그 시간의 순위표가 보이고, 다시 되돌리면 예전 순위가 그대로 나와요.</span></label></div><div class="actions"><button class="btn" type="button" id="cfgsv">설정 저장</button></div></section>
   <section class="sheet"><h2>저장 상태</h2><p style="margin-top:8px">${DB.online ? `온라인 저장 중이에요. 기록이 Firebase에 저장되어 어느 기기에서나 이어져요.<br><span class="small">${esc(SETTINGS.databaseURL)} · 폴더 ${esc(SETTINGS.root)}</span>` : '체험 모드예요. 기록이 이 기기에만 저장돼요. 학생들이 각자 태블릿에서 쓰려면 설치 안내서대로 Firebase 주소를 index.html 맨 위에 넣고 사이트에 올려 주세요.'}</p></section>
   <section class="sheet"><h2>백업</h2><p class="small" style="margin:6px 0 12px">모든 학생, 과제, 문제 세트, 기록을 파일 하나로 내려받아요. 학기 말이나 큰 변경 전에 받아 두면 좋아요. 체험 모드에서 만든 내용을 온라인으로 옮길 때도 써요.</p>
     <div class="row"><button class="btn" type="button" id="exp">백업 파일 내려받기</button><label class="btn ghost" style="display:inline-flex;align-items:center">백업 불러오기<input type="file" id="imp" accept="application/json,.json" hidden></label></div><p class="fb" id="bfb"></p></section>`;
 }
 WIRE.set = () => {
-  $('#cfgsv').onclick = async () => { const upd = { title: $('#ttl').value.trim() || '우리 반 학습장' }; const np = $('#np').value; if (np) { if (np.length < 4) { toast('비밀번호는 4자 이상으로 정해 주세요.'); return; } upd.teacherHash = hash(np); } await DB.update('config', upd); toast('설정을 저장했어요.'); teacher('set'); };
+  $('#cfgsv').onclick = async () => { const upd = { title: $('#ttl').value.trim() || '우리 반 학습장', raceTime: +$('#rt').value }; const np = $('#np').value; if (np) { if (np.length < 4) { toast('비밀번호는 4자 이상으로 정해 주세요.'); return; } upd.teacherHash = hash(np); } await DB.update('config', upd); toast('설정을 저장했어요.'); teacher('set'); };
   $('#exp').onclick = async () => { const data = await DB.exportAll(); const blob = new Blob([JSON.stringify({ app: 'learning-platform', v: 1, at: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `학습장_백업_${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   $('#imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; const fb = $('#bfb'); try { const j = JSON.parse(await f.text()); if (!j || j.app !== 'learning-platform' || !j.data) throw new Error('학습장 백업 파일이 아니에요.');
       if (!confirmImport) { confirmImport = j; fb.className = 'fb wrong'; fb.innerHTML = `지금 있는 내용이 모두 이 백업(${esc(j.at.slice(0, 10))})으로 바뀌어요. 계속하려면 같은 파일을 한 번 더 골라 주세요.`; e.target.value = ''; return; }

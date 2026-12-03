@@ -422,7 +422,8 @@ const ICON = {
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
 };
 const LEVELS = { 1: { fall: 12, gap: 2.6, max: 4, name: '1 느리게' }, 2: { fall: 9, gap: 1.9, max: 6, name: '2 보통' }, 3: { fall: 6.5, gap: 1.3, max: 8, name: '3 빠르게' } };
-const TIMES = [60, 90, 120];
+const TIMES = [60, 120, 180];
+const tlab = s => s % 60 === 0 ? s / 60 + '분' : s > 60 ? Math.floor(s / 60) + '분 ' + s % 60 + '초' : s + '초';
 const mult = c => c >= 20 ? 4 : c >= 10 ? 3 : c >= 5 ? 2 : 1;
 
 /* ---------- 소리 ---------- */
@@ -469,9 +470,9 @@ function ready(cfg) {
   setScreen(`<div class="wrap">
   ${EMBED ? '' : '<button class="btn ghost sm back" type="button" id="bk">← 단 고르기</button>'}
   <article class="sheet readybox"><p class="label">구구단 타자 연습</p><h2>${esc(cfg.title)}</h2>
-    <p class="small">${LEVELS[cfg.level].name} · ${cfg.time}초${best ? ` · 내 최고 ${best}점` : ''}</p>
+    <p class="small">${LEVELS[cfg.level].name} · ${tlab(cfg.time)}${best ? ` · 내 최고 ${best}점` : ''}</p>
     <ol class="howto"><li>위에서 <b>3 × 4</b> 같은 곱셈이 떨어져요. <b>답</b>을 키보드나 숫자 버튼으로 치고 <b>Enter</b>(쓰기)를 눌러요.</li>
-      <li><b>${cfg.time}초</b> 동안 점수를 최대한 많이 모아요.</li>
+      <li><b>${tlab(cfg.time)}</b> 동안 점수를 최대한 많이 모아요.</li>
       <li>연속으로 맞히면 <b>콤보</b>가 쌓여요. 틀리거나 문제가 바닥에 닿으면 콤보가 0이 돼요.</li>
       <li><span class="hl">노란 문제</span>를 맞히면 아이템을 얻어요. 아이템 칸을 누르거나 <b>↑</b> 키로 써요.</li></ol>
     <div class="combotable"><span>콤보 1~4 <b>10점</b></span><span>콤보 5~9 <b>20점</b></span><span>콤보 10~19 <b>30점</b></span><span>콤보 20 이상 <b>40점</b></span></div>
@@ -602,7 +603,7 @@ function end(finished) {
   const tried = g.cleared + g.wrong + g.missedN, acc = tried ? Math.round(g.cleared / tried * 100) : 0;
   const seen = new Set(), missed = g.missed.filter(m => !seen.has(m.show) && seen.add(m.show));
   setScreen(`<div class="wrap"><article class="sheet result">
-    <p class="label">${esc(cfg.title)} · ${LEVELS[cfg.level].name} · ${cfg.time}초</p>
+    <p class="label">${esc(cfg.title)} · ${LEVELS[cfg.level].name} · ${tlab(cfg.time)}</p>
     <div class="scorewrap"><div class="bigscore">${g.score}<small>점</small></div>${finished && g.score >= 100 ? '<div class="stamp sm" aria-label="참 잘했어요 도장"><span>참<br>잘했어요</span></div>' : ''}</div>
     <p class="${finished ? 'win' : 'near'}">${finished ? '시간 끝! 끝까지 잘했어요.' : '중간에 그만뒀어요. 끝까지 해야 기록이 남아요.'}</p>
     ${newBest ? '<p class="newbest">새 최고 기록!</p>' : finished && prev ? `<p class="small">내 최고 기록 ${prev}점</p>` : ''}
@@ -616,7 +617,7 @@ function end(finished) {
 }
 
 /* ---------- 시작 ---------- */
-if (EMBED) ready({ mode: QP.get('mode') || 'gugu-2', level: Math.min(3, Math.max(1, +QP.get('level') || 1)), time: [60, 90, 120, 180].includes(+QP.get('time')) ? +QP.get('time') : 60 });
+if (EMBED) ready({ mode: QP.get('mode') || 'gugu-2', level: Math.min(3, Math.max(1, +QP.get('level') || 1)), time: Math.min(600, Math.max(30, +QP.get('time') || 60)) });
 else home();
 </script>
 </body>
