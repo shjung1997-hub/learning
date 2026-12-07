@@ -299,6 +299,20 @@ th{font-weight:700;font-size:14px;color:var(--pencil);border-bottom:1.5px solid 
 .eqline{font-size:26px;font-weight:600}
 @media (max-width:760px){.cgrid{grid-template-columns:1fr}.sheet.two2{grid-template-columns:1fr}.abox .prompt{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.clock .hand{transition:none}}
+
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.lesson{position:relative;display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px;padding:12px 14px;min-height:60px}
+.lesson:hover{background:#fffbe0}
+.lesson .ln{font-family:var(--display);font-weight:700;font-size:24px;width:1.2em;text-align:center}
+.lesson b{font-size:17px;word-break:keep-all}
+.lesson.done .ln{color:var(--red)}
+.lesson.done .ln::after{content:'';position:absolute;left:8px;top:50%;width:34px;height:34px;margin-top:-17px;border:2px solid var(--red);border-radius:50%;transform:rotate(-8deg)}
+.cdots{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 10px}
+.cdots span{width:18px;height:18px;border:1.5px solid var(--ink);background:var(--sheet)}
+.cdots span.d{background:var(--ink)}.cdots span.c{background:var(--hl)}
+.numhit,.handhit{cursor:pointer}
+.tallyline{font-size:22px;font-weight:700;color:var(--blue);min-height:1.4em;margin-top:8px}
+.prompt .lh{color:var(--red)}.prompt .lm{color:var(--blue)}
 </style>
 </head>
 <body>
@@ -353,12 +367,15 @@ function clockSVG(T, opt = {}) {
   let s = `<svg class="clock ${opt.interactive ? 'live' : ''}" viewBox="0 0 320 320" role="img" aria-label="${opt.hide ? '시계' : label(T)}">`;
   s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="var(--ink)" stroke-width="5"/>`;
   for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? r - 16 : r - 8; s += `<line x1="${cx + Math.sin(a) * r1}" y1="${cy - Math.cos(a) * r1}" x2="${cx + Math.sin(a) * (r - 3)}" y2="${cy - Math.cos(a) * (r - 3)}" stroke="var(--ink)" stroke-width="${big ? 3.5 : 1.5}"/>`; }
-  for (let n = 1; n <= 12; n++) { const a = n * 30 * Math.PI / 180, rr = r - 34; s += `<text class="cn" x="${cx + Math.sin(a) * rr}" y="${cy - Math.cos(a) * rr + 11}" text-anchor="middle">${n}</text>`; }
+  const marked = opt.marked || [];
+  for (let n = 1; n <= 12; n++) { const a = n * 30 * Math.PI / 180, rr = r - 34; if (marked.includes(n)) s += `<circle cx="${cx + Math.sin(a) * rr}" cy="${cy - Math.cos(a) * rr}" r="21" fill="var(--hl)" stroke="var(--ink)" stroke-width="1.5"/>`; s += `<text class="cn" x="${cx + Math.sin(a) * rr}" y="${cy - Math.cos(a) * rr + 11}" text-anchor="middle">${n}</text>`; }
   if (opt.help) for (let n = 0; n < 12; n++) { const a = n * 30 * Math.PI / 180, rr = r + 17; s += `<text class="mn" x="${cx + Math.sin(a) * rr}" y="${cy - Math.cos(a) * rr + 5}" text-anchor="middle">${n * 5}</text>`; }
   const mA = M(T) * 6, hA = (((T % 720) + 720) % 720) / 2;
-  s += `<g class="hand hh" style="transform:rotate(${hA}deg)"><line x1="${cx}" y1="${cy + 14}" x2="${cx}" y2="${cy - 62}" stroke="var(--red)" stroke-width="11" stroke-linecap="round"/></g>`;
-  s += `<g class="hand mh" style="transform:rotate(${mA}deg)"><line x1="${cx}" y1="${cy + 18}" x2="${cx}" y2="${cy - 100}" stroke="var(--blue)" stroke-width="7" stroke-linecap="round"/>${opt.interactive ? `<circle cx="${cx}" cy="${cy - 100}" r="15" fill="var(--blue)" opacity=".25"/>` : ''}</g>`;
-  s += `<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)"/></svg>`;
+  s += `<g class="hand hh" style="transform:rotate(${hA}deg)"><line x1="${cx}" y1="${cy + 14}" x2="${cx}" y2="${cy - 62}" stroke="var(--red)" stroke-width="11" stroke-linecap="round"/>${opt.tapHands ? `<line class="handhit" data-hand="h" x1="${cx}" y1="${cy + 10}" x2="${cx}" y2="${cy - 66}" stroke="transparent" stroke-width="34"/>` : ''}</g>`;
+  s += `<g class="hand mh" style="transform:rotate(${mA}deg)"><line x1="${cx}" y1="${cy + 18}" x2="${cx}" y2="${cy - 100}" stroke="var(--blue)" stroke-width="7" stroke-linecap="round"/>${opt.tapHands ? `<line class="handhit" data-hand="m" x1="${cx}" y1="${cy - 66}" x2="${cx}" y2="${cy - 104}" stroke="transparent" stroke-width="30"/>` : ''}${opt.interactive ? `<circle cx="${cx}" cy="${cy - 100}" r="15" fill="var(--blue)" opacity=".25"/>` : ''}</g>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)"/>`;
+  if (opt.nums) for (let n = 1; n <= 12; n++) { const a = n * 30 * Math.PI / 180, rr = r - 34; s += `<circle class="numhit" data-n="${n}" cx="${cx + Math.sin(a) * rr}" cy="${cy - Math.cos(a) * rr}" r="23" fill="transparent"/>`; }
+  s += '</svg>';
   return s;
 }
 const legend = '<p class="legend2"><span class="lh">짧은바늘</span> = 몇 시 &nbsp; <span class="lm">긴바늘</span> = 몇 분</p>';
@@ -394,6 +411,80 @@ function makeQ() {
   return { type: 'set', T, mode, step: md.step, prompt: `<b>${md.step === 30 && M(T) === 30 ? halfLabel(T) : label(T)}</b>${obj(md.step === 30 && M(T) === 30 ? halfLabel(T) : label(T)).slice(-1)} 시계로 만들어요.`, speak: obj(md.step === 30 && M(T) === 30 ? halfLabel(T) : label(T)) + ' 시계로 만들어요', hint: md.step === 30 ? '"몇 시"는 긴바늘을 12에, "몇 시 반"은 긴바늘을 6에 놓아요.' : `긴바늘을 ${M(T) ? M(T) / 5 === Math.floor(M(T) / 5) ? M(T) / 5 + '에 놓아요 (' + M(T) + '분)' : M(T) + '분 칸에 놓아요' : '12에 놓아요'}. 짧은바늘은 ${H(T)} 근처예요.`, also: md.step === 30 && M(T) === 30 ? `${halfLabel(T)} = ${label(T)}` : '' };
 }
 
+/* ---------- 시계 배우기 ---------- */
+const hourQ = () => { const h = R(1, 12), T = (h % 12) * 60; return { T, ans: `${h}시`, opts: shuffle([...new Set([h, h % 12 + 1, (h + 10) % 12 + 1])].map(x => x + '시')), hint: '긴바늘이 12에 있으면 짧은바늘이 가리키는 숫자가 "몇 시"예요.' }; };
+const halfQ = () => { const T = R(0, 11) * 60 + 30; return { T, ans: halfLabel(T), opts: shuffle([halfLabel(T), `${H(T)}시`, halfLabel(T + 60)]), hint: '긴바늘이 6에 있으면 "반"이에요. 짧은바늘이 지나간 숫자를 읽어요.' }; };
+const min5Q = () => { const n = R(2, 11), T = R(0, 11) * 60 + n * 5; return { T, ans: `${n * 5}분`, opts: shuffle([...new Set([`${n * 5}분`, `${n}분`, `${(n * 5 + 10) % 60 || 10}분`])]), hint: `긴바늘이 ${n}을 가리켜요. 5, 10, 15 … 하고 5씩 ${n}번 세어요.` }; };
+const hmQ = () => { const n = R(1, 11), T = R(0, 11) * 60 + n * 5; return { T, ans: label(T), opts: shuffle([...new Set([label(T), n >= 6 ? label(T + 60) : label(T - 60), `${H(T)}시 ${n}분`])]), hint: '짧은바늘이 지나간 숫자가 "몇 시", 긴바늘은 5씩 세어 "몇 분"이에요.' }; };
+const beforeQ = () => { const T = R(0, 11) * 60 + pick([40, 45, 50, 55]); return { T, ans: beforeLabel(T), opts: shuffle([beforeLabel(T), `${H(T)}시 ${60 - M(T)}분 전`, `${H(T + 60)}시 ${M(T)}분 전`]), hint: `긴바늘이 12까지 가려면 ${60 - M(T)}분 남았어요. 곧 ${H(T + 60)}시가 돼요.` }; };
+const LESSONS = [
+  { title: '짧은바늘과 긴바늘', cards: [
+    { type: 'info', T: 10 * 60 + 10, text: '시계에는 바늘이 두 개 있어요. <b class="lh">짧은바늘</b>과 <b class="lm">긴바늘</b>이에요.' },
+    { type: 'hand', T: 10 * 60 + 10, target: 'h', text: '<b class="lh">짧고 굵은 빨간 바늘</b>을 손가락으로 눌러요.', done: '맞아요! 짧은바늘은 <b>몇 시</b>를 알려 줘요.' },
+    { type: 'hand', T: 10 * 60 + 10, target: 'm', text: '이번에는 <b class="lm">길고 파란 바늘</b>을 눌러요.', done: '맞아요! 긴바늘은 <b>몇 분</b>을 알려 줘요.' },
+    { type: 'quiz', make: () => ({ T: 4 * 60 + 20, ans: '짧은바늘', opts: ['짧은바늘', '긴바늘'], q: '<b>몇 시</b>를 알려 주는 바늘은 어느 것일까요?', hint: '빨갛고 짧은 바늘이에요.' }) },
+    { type: 'quiz', make: () => ({ T: 4 * 60 + 20, ans: '긴바늘', opts: ['짧은바늘', '긴바늘'], q: '<b>몇 분</b>을 알려 주는 바늘은 어느 것일까요?', hint: '파랗고 긴 바늘이에요.' }) }
+  ] },
+  { title: '몇 시 (정각)', cards: [
+    { type: 'info', T: 60, text: '<b class="lm">긴바늘</b>이 <b>12</b>에 있으면 "몇 시"예요. <b class="lh">짧은바늘</b>이 1을 가리키니까 <b>1시</b>예요.', say: '긴바늘이 12에 있으면 몇 시예요. 짧은바늘이 1을 가리키니까 1시예요.' },
+    { type: 'info', T: 4 * 60, text: '<b class="lh">짧은바늘</b>이 4를 가리켜요. <b>4시</b>예요.', say: '짧은바늘이 4를 가리켜요. 4시예요.' },
+    { type: 'info', T: 9 * 60, text: '<b class="lh">짧은바늘</b>이 9를 가리켜요. <b>9시</b>예요.', say: '짧은바늘이 9를 가리켜요. 9시예요.' },
+    { type: 'quiz', make: () => ({ ...hourQ(), q: '몇 시일까요?' }) }, { type: 'quiz', make: () => ({ ...hourQ(), q: '몇 시일까요?' }) }, { type: 'quiz', make: () => ({ ...hourQ(), q: '몇 시일까요?' }) }
+  ] },
+  { title: '몇 시 반', cards: [
+    { type: 'info', T: 3 * 60, text: '지금은 <b>3시</b>예요. 긴바늘이 12에 있어요.', say: '지금은 3시예요.' },
+    { type: 'info', T: 3 * 60 + 30, text: '긴바늘이 반 바퀴 돌아 <b>6</b>에 왔어요. 이때를 <b>"반"</b>이라고 해요.', say: '긴바늘이 반 바퀴 돌아 6에 왔어요. 이때를 반이라고 해요.' },
+    { type: 'info', T: 3 * 60 + 30, text: '<b class="lh">짧은바늘</b>은 3과 4 <b>사이</b>에 있어요. 지나간 숫자 3을 읽어요. <b>3시 반</b>이에요. (3시 반 = 3시 30분)', say: '짧은바늘은 3과 4 사이에 있어요. 지나간 숫자 3을 읽어요. 3시 반이에요.' },
+    { type: 'quiz', make: () => ({ ...halfQ(), q: '몇 시 반일까요?' }) }, { type: 'quiz', make: () => ({ ...halfQ(), q: '몇 시 반일까요?' }) }, { type: 'quiz', make: () => ({ ...(Math.random() < .5 ? hourQ() : halfQ()), q: '몇 시일까요? 몇 시 반일까요?' }) }
+  ] },
+  { title: '긴바늘 5분씩 세기', cards: [
+    { type: 'info', T: 0, text: '<b class="lm">긴바늘</b>이 숫자 하나만큼 가면 <b>5분</b>이 지나요.', say: '긴바늘이 숫자 하나만큼 가면 5분이 지나요.' },
+    { type: 'count', T: 0, upto: 12, text: '숫자 <b>1</b>부터 <b>12</b>까지 차례로 눌러서 5분씩 세어 봐요.', done: '60분이 되었어요. 60분은 <b>1시간</b>이에요. 구구단 5단과 같아요!' },
+    { type: 'quiz', make: () => ({ ...min5Q(), q: '긴바늘을 보고 몇 분인지 골라요.' }) }, { type: 'quiz', make: () => ({ ...min5Q(), q: '긴바늘을 보고 몇 분인지 골라요.' }) }, { type: 'quiz', make: () => ({ ...min5Q(), q: '긴바늘을 보고 몇 분인지 골라요.' }) }
+  ] },
+  { title: '몇 시 몇 분', cards: [
+    { type: 'info', T: 2 * 60 + 20, text: '<b class="lh">짧은바늘</b>이 2를 지났어요. 그래서 <b>2시</b>예요.', say: '짧은바늘이 2를 지났어요. 그래서 2시예요.' },
+    { type: 'count', T: 2 * 60 + 20, upto: 4, text: '<b class="lm">긴바늘</b>은 4를 가리켜요. 1부터 4까지 눌러서 5분씩 세어요.', done: '20분이에요. 그래서 <b>2시 20분</b>이에요.' },
+    { type: 'info', T: 7 * 60 + 45, text: '<b class="lh">짧은바늘</b>이 8에 가깝지만 아직 <b>7</b>을 지난 중이에요. 그래서 <b>7시</b>예요.', say: '짧은바늘이 8에 가깝지만 아직 7을 지난 중이에요. 그래서 7시예요.' },
+    { type: 'count', T: 7 * 60 + 45, upto: 9, text: '<b class="lm">긴바늘</b>은 9를 가리켜요. 1부터 9까지 눌러서 세어요.', done: '45분이에요. <b>7시 45분</b>이에요.' },
+    { type: 'quiz', make: () => ({ ...hmQ(), q: '몇 시 몇 분일까요?' }) }, { type: 'quiz', make: () => ({ ...hmQ(), q: '몇 시 몇 분일까요?' }) }, { type: 'quiz', make: () => ({ ...hmQ(), q: '몇 시 몇 분일까요?' }) }
+  ] },
+  { title: '몇 시 몇 분 전', cards: [
+    { type: 'info', T: 2 * 60 + 50, text: '지금은 <b>2시 50분</b>이에요. 조금 있으면 <b>3시</b>가 돼요.', say: '지금은 2시 50분이에요. 조금 있으면 3시가 돼요.' },
+    { type: 'count', T: 2 * 60 + 50, from: 11, upto: 12, text: '긴바늘이 12까지 가려면 얼마나 남았을까요? <b>11, 12</b>를 차례로 눌러 세어요.', done: '10분 남았어요. 그래서 2시 50분은 <b>3시 10분 전</b>이에요.' },
+    { type: 'count', T: 4 * 60 + 45, from: 10, upto: 12, text: '<b>4시 45분</b>이에요. <b>10, 11, 12</b>를 눌러 12까지 남은 시간을 세어요.', done: '15분 남았어요. 4시 45분은 <b>5시 15분 전</b>이에요.' },
+    { type: 'quiz', make: () => ({ ...beforeQ(), q: '"몇 시 몇 분 전"으로 골라요.' }) }, { type: 'quiz', make: () => ({ ...beforeQ(), q: '"몇 시 몇 분 전"으로 골라요.' }) }, { type: 'quiz', make: () => ({ ...beforeQ(), q: '"몇 시 몇 분 전"으로 골라요.' }) }
+  ] }
+];
+function learn(li, ci = 0) {
+  const L = LESSONS[li], c = L.cards[ci], last = ci === L.cards.length - 1;
+  const q = c.type === 'quiz' ? c.make() : null, T = q ? q.T : c.T;
+  let marks = [], tries = 0;
+  const startN = c.from || 1;
+  const draw = () => setScreen(`<div class="wrap">
+    <button class="btn ghost sm back" type="button" id="bk">← ${EMBED ? '과제 목록으로' : '처음으로'}</button>
+    <article class="sheet"><div class="qhead"><span class="qno">배우기 ${li + 1} · ${esc(L.title)}<small> · ${ci + 1} / ${L.cards.length}</small></span>${sayBtn()}</div>
+      <div class="cdots" aria-hidden="true">${L.cards.map((_, k) => `<span class="${k < ci ? 'd' : k === ci ? 'c' : ''}"></span>`).join('')}</div>
+      <div class="cgrid"><div class="cbox">${clockSVG(T, { help: li >= 3, tapHands: c.type === 'hand', nums: c.type === 'count', marked: marks })}${legend}</div>
+      <div class="abox"><p class="prompt" id="prompt">${q ? q.q : c.text}</p>${c.type === 'count' ? `<p class="tallyline" id="tally">${marks.map((n, k) => (n - startN + 1) * 5 + '분').join(' → ')}</p>` : ''}<div id="ans"></div><p class="fb" id="fb" role="status"></p><div class="actions" id="acts"></div></div></div>
+    </article></div>`);
+  const plain = t => t.replace(/<[^>]+>/g, '');
+  const next = () => { if (!last) return learn(li, ci + 1); D.learned = D.learned || {}; const first = !D.learned[li]; D.learned[li] = true; save(); if (EMBED) post({ type: 'session', mode: 'learn-' + (li + 1), achieved: true, score: 0 });
+    const ov = stampOverlay(`배우기 ${li + 1} 끝`, `${esc(L.title)}을(를) 배웠어요.`, EMBED ? '<button class="btn big blue" type="button" id="ok1">과제 목록으로</button>' : `${li < LESSONS.length - 1 ? `<button class="btn big blue" type="button" id="ok2">다음 배우기: ${esc(LESSONS[li + 1].title)}</button>` : ''}<button class="btn ghost" type="button" id="ok1">처음으로</button>`);
+    $('#ok1').onclick = () => { ov.remove(); EMBED ? post({ type: 'close' }) : home(); }; if ($('#ok2')) $('#ok2').onclick = () => { ov.remove(); learn(li + 1); }; };
+  const showNext = msg => { if (msg) { $('#fb').className = 'fb good'; $('#fb').innerHTML = msg; say(plain(msg)); } $('#acts').innerHTML = `<button class="btn blue big" type="button" id="nx" style="width:auto">${last ? '다 배웠어요 →' : '다음 →'}</button>`; $('#nx').onclick = next; $('#nx').focus(); };
+  const wire = () => {
+    $('#bk').onclick = () => EMBED ? post({ type: 'close' }) : home();
+    if ($('#say')) $('#say').onclick = () => say(c.say || plain(q ? q.q : c.text));
+    if (c.type === 'info') showNext();
+    if (c.type === 'hand') $$('.handhit').forEach(h => h.addEventListener('click', () => { if ($('#nx')) return; if (h.dataset.hand === c.target) { sGood(); showNext(c.done); } else { sBad(); $('#fb').className = 'fb wrong'; $('#fb').textContent = c.target === 'h' ? '그건 긴바늘이에요. 짧고 빨간 바늘을 눌러요.' : '그건 짧은바늘이에요. 길고 파란 바늘을 눌러요.'; } }));
+    if (c.type === 'count') $$('.numhit').forEach(h => h.addEventListener('click', () => { const n = +h.dataset.n, want = startN + marks.length; if (marks.length > c.upto - startN) return; if (n !== want) { sBad(); $('#fb').className = 'fb wrong'; $('#fb').innerHTML = `<b>${want}</b>을(를) 눌러요.`; return; } marks.push(n); tone([400 + marks.length * 40], .08); say((marks.length) * 5 + '분'); draw(); wire(); if (n === c.upto) showNext(c.done); }));
+    if (q) { $('#ans').innerHTML = `<div class="tchoices">${q.opts.map(o => `<button class="tchoice" type="button" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+      $$('.tchoice').forEach(b => b.onclick = () => { if (b.disabled || $('#nx')) return; if (b.dataset.v === q.ans) { b.classList.add('ok'); sGood(); showNext(pick(['맞았어요!', '잘했어요!', '정답이에요!']) + ' ' + esc(q.ans)); } else { b.classList.add('no'); b.disabled = true; sBad(); tries++; $('#fb').className = 'fb wrong'; $('#fb').innerHTML = `다시 해 봐요. <span class="hl">힌트</span> ${q.hint}`; if (tries >= 2) { $$('.tchoice').forEach(x => { if (x.dataset.v === q.ans) x.classList.add('ok'); x.disabled = true; }); showNext(`정답은 <b>${esc(q.ans)}</b>예요.`); } } }); }
+  };
+  draw(); wire(); if (!marks.length) setTimeout(() => say(c.say || plain(q ? q.q : c.text)), 300);
+}
+
 /* ---------- 화면 공통 ---------- */
 const app = $('#app');
 const setScreen = html => { app.innerHTML = html; window.scrollTo(0, 0); };
@@ -405,12 +496,13 @@ function home() {
   let mode = D.mode || 'read-half', goal = D.goal || 50;
   const draw = () => setScreen(`<div class="wrap">
     <header class="cover"><div class="cover-main"><p class="kicker">시각 읽기</p><h1>시계 연습장</h1><p class="sub">바늘을 돌려 맞추고, 시계를 보고 시각을 맞혀요</p></div><div class="cover-fig">${clockSVG(4 * 60 + 30)}</div></header>
-    <section class="sheet"><p class="label">무엇을 연습할까요?</p><div class="modepick">${Object.entries(MODES).map(([k, v]) => `<button class="mp ${k === mode ? 'on' : ''}" type="button" data-m="${k}"><b>${v.title.split(' · ')[0]}</b><span>${v.title.split(' · ')[1] || ''}${D.best[k] ? ` · 최고 ${D.best[k]}점` : ''}</span></button>`).join('')}</div></section>
+    <section class="sheet"><p class="label">1단계 · 시계 배우기</p><p class="small" style="margin-bottom:10px">처음이면 1번부터 차례로 배워요. 다 배운 것에는 빨간 동그라미가 그려져요.</p><div class="lessons">${LESSONS.map((l, i) => `<button class="lesson ${D.learned && D.learned[i] ? 'done' : ''}" type="button" data-l="${i}"><span class="ln">${i + 1}</span><b>${esc(l.title)}</b></button>`).join('')}</div></section>
+    <section class="sheet"><p class="label">2단계 · 무엇을 연습할까요?</p><div class="modepick">${Object.entries(MODES).map(([k, v]) => `<button class="mp ${k === mode ? 'on' : ''}" type="button" data-m="${k}"><b>${v.title.split(' · ')[0]}</b><span>${v.title.split(' · ')[1] || ''}${D.best[k] ? ` · 최고 ${D.best[k]}점` : ''}</span></button>`).join('')}</div></section>
     <section class="sheet two2"><div><p class="label">숫자 도움</p><div class="presets"><button class="pill ${D.help ? 'on' : ''}" type="button" data-h="1">분 숫자 보이기 (0, 5, 10…)</button><button class="pill ${D.help ? '' : 'on'}" type="button" data-h="0">숨기기</button></div></div>
       <div><p class="label">목표 점수</p><div class="presets">${[30, 50, 80, 100].map(x => `<button class="pill ${x === goal ? 'on' : ''}" type="button" data-g="${x}">${x}점</button>`).join('')}</div></div></section>
     <button class="btn big blue" type="button" id="go">시작하기</button>
     <footer class="foot"><button class="textbtn" type="button" id="snd">소리 ${D.sound ? '켜짐' : '꺼짐'}</button></footer></div>`);
-  const wire = () => { $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; D.mode = mode; save(); draw(); wire(); }); $$('[data-h]').forEach(b => b.onclick = () => { D.help = +b.dataset.h; save(); draw(); wire(); }); $$('[data-g]').forEach(b => b.onclick = () => { goal = +b.dataset.g; D.goal = goal; save(); draw(); wire(); }); $('#go').onclick = () => start(mode, goal, D.help ? 1 : 2); $('#snd').onclick = () => { D.sound = !D.sound; save(); draw(); wire(); }; };
+  const wire = () => { $$('[data-l]').forEach(b => b.onclick = () => learn(+b.dataset.l)); $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; D.mode = mode; save(); draw(); wire(); }); $$('[data-h]').forEach(b => b.onclick = () => { D.help = +b.dataset.h; save(); draw(); wire(); }); $$('[data-g]').forEach(b => b.onclick = () => { goal = +b.dataset.g; D.goal = goal; save(); draw(); wire(); }); $('#go').onclick = () => start(mode, goal, D.help ? 1 : 2); $('#snd').onclick = () => { D.sound = !D.sound; save(); draw(); wire(); }; };
   draw(); wire();
 }
 
@@ -495,7 +587,8 @@ function end() {
 }
 window.addEventListener('message', e => { if (e.source !== parent) return; const m = e.data; if (m && m.src === 'lp-host' && m.type === 'end' && G) end(); });
 
-if (EMBED) start(QP.get('mode') || 'read-half', +QP.get('goal') || 50, Math.min(2, Math.max(1, +QP.get('level') || 1)));
+if (EMBED && /^learn-\d$/.test(QP.get('mode') || '')) learn(Math.min(LESSONS.length, +QP.get('mode').slice(6)) - 1);
+else if (EMBED) start(QP.get('mode') || 'read-half', +QP.get('goal') || 50, Math.min(2, Math.max(1, +QP.get('level') || 1)));
 else home();
 </script>
 </body>
