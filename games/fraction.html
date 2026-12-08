@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>분수 크기 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 연습장 한 권: 줄 노트 바탕 + 검정 인쇄 + 파란 펜(학생 답) + 빨간 펜(채점) + 형광펜(지금 할 곳) */
+  --paper:#f3f3ef; --sheet:#ffffff; --rule:#dfe5ec; --line:#d3d0c8;
+  --ink:#1c1c1c; --pencil:#625f58;
+  --blue:#1d4b97; --blue-soft:#e8eef8;
+  --red:#cc2f26; --red-soft:#fcebe9;
+  --hl:#fff09a;
+  --orange:#d7802a; --violet:#5a4aa6; --good:#2c7a49;
+  --circleFill:#eef3f9;
+  --display:'Gowun Batang','Nanum Myeongjo',serif;
+  --body:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --hand:'Nanum Pen Script','Gowun Batang',cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--paper);background-image:linear-gradient(transparent 31px,var(--rule) 32px);background-size:100% 32px;color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.6}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:50px;letter-spacing:-.01em}
+h2{font-size:30px}
+h3{font-size:21px}
+p{margin:0}
+b{font-weight:700}
+.small{font-size:15px;color:var(--pencil)}
+.red{color:var(--red)}
+.hl{background:var(--hl);padding:0 4px;font-weight:700;color:var(--ink)}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 72px;display:flex;flex-direction:column;gap:18px}
+.sheet{background:var(--sheet);border:1.5px solid var(--ink);border-radius:3px;padding:22px}
+.label{display:inline-block;background:var(--ink);color:#fff;font-size:13px;font-weight:700;letter-spacing:.06em;padding:2px 9px;margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* buttons */
+.btn{font-family:var(--body);font-weight:700;font-size:18px;background:var(--ink);color:#fff;border:1.5px solid var(--ink);border-radius:5px;padding:10px 20px;min-height:50px}
+.btn:hover{background:#000}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:var(--sheet);color:var(--ink)}
+.btn.ghost:hover{background:var(--hl)}
+.btn.blue{background:var(--blue);border-color:var(--blue)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn.sm{font-size:15px;min-height:40px;padding:5px 14px}
+.btn.big{font-size:20px;min-height:58px;width:100%}
+.textbtn{background:none;border:0;padding:4px 2px;font-size:15px;color:var(--pencil);text-decoration:underline;text-underline-offset:3px}
+.pill{font-weight:600;font-size:16px;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px;padding:5px 14px;min-height:42px;font-variant-numeric:tabular-nums}
+.pill:hover{background:var(--hl)}
+.pill.on{background:var(--ink);color:#fff}
+.pill.hot{border-style:dashed}
+.back{align-self:flex-start}
+.warn{color:var(--red);font-weight:700;margin-top:10px}
+
+/* cover */
+.cover{background:var(--sheet);border:1.5px solid var(--ink);border-left:14px solid var(--ink);display:grid;grid-template-columns:1fr 230px;gap:20px;padding:30px 28px;align-items:center}
+.kicker{font-size:15px;font-weight:700;letter-spacing:.12em;color:var(--pencil)}
+.cover .sub{font-family:var(--display);font-size:20px;color:var(--pencil);margin-top:4px}
+.nameplate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;border:1.5px solid var(--ink);padding:10px 14px;max-width:420px}
+.nameplate label{font-family:var(--display);font-weight:700;font-size:20px}
+.nameplate input{flex:1;min-width:8em;font-family:var(--body);font-weight:600;font-size:22px;color:var(--blue);border:0;border-bottom:2px solid var(--ink);background:transparent;padding:4px 2px;border-radius:0}
+.nameplate input:focus{outline:none;background:var(--hl)}
+.names{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.names .small{margin-right:4px}
+.tally{margin-top:14px;font-size:16px;color:var(--pencil)}
+.tally b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.cover-fig svg{width:100%;height:auto}
+.cf{font-family:var(--body);font-weight:600;font-size:15px;fill:var(--blue)}
+.cf.big{font-size:24px;fill:var(--ink)}
+.sec-h{font-size:24px;margin-bottom:6px}
+.toc{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
+.toc li{border-bottom:1px solid var(--line)}
+.toc button{display:grid;grid-template-columns:2.2em 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:16px 6px}
+.toc .no{font-family:var(--display);font-weight:700;font-size:28px;line-height:1}
+.toc .t{display:block;font-family:var(--display);font-weight:700;font-size:22px}
+.toc .d{display:block;font-size:15px;color:var(--pencil);margin-top:2px}
+.toc .m{font-size:14px;color:var(--pencil);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.5}
+.toc button:hover .t{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.toc button:hover{background:#fcfcf8}
+.foot{display:flex;gap:10px;justify-content:center;align-items:center;color:var(--pencil)}
+
+/* unit */
+.chap{display:flex;gap:16px;align-items:center}
+.chap-no{font-family:var(--display);font-weight:700;font-size:56px;line-height:1;border-right:1.5px solid var(--ink);padding-right:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.c1{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.cdots{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.cdots span{width:18px;height:18px;border:1.5px solid var(--ink);background:var(--sheet)}
+.cdots span.d{background:var(--ink)}
+.cdots span.c{background:var(--hl)}
+.keybox{background:var(--sheet);border:1.5px solid var(--ink)}
+.keybox h3{background:var(--ink);color:#fff;font-family:var(--body);font-size:15px;letter-spacing:.04em;padding:7px 14px}
+.flist{list-style:none;margin:0;padding:8px 16px 12px;display:flex;flex-direction:column}
+.flist li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;align-items:baseline;border-bottom:1px dashed var(--line);padding:7px 0}
+.flist li:last-child{border-bottom:0}
+.flist b{font-size:16px}
+.flist span{font-size:17px}
+.keybox.big .flist span{font-size:19px}
+
+/* goal */
+.goal{display:flex;flex-direction:column;gap:22px}
+.mybest{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+.mybest .v{font-family:var(--display);font-weight:700;font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mybest .v small{font-size:18px;margin-left:2px}
+.spark{display:flex;align-items:flex-end;gap:6px;height:76px;padding:20px 4px 0;border-bottom:1.5px solid var(--ink);flex:1;min-width:200px}
+.spark div{flex:1;max-width:28px;background:var(--sheet);border:1.5px solid var(--ink);border-bottom:0;position:relative}
+.spark div.ok{background:var(--blue-soft);border-color:var(--blue)}
+.spark div span{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--pencil);font-variant-numeric:tabular-nums}
+.goalpick{display:flex;align-items:center;gap:16px;justify-content:center;margin:4px 0 12px}
+.goalpick output{font-family:var(--display);font-weight:700;font-size:60px;min-width:2.8em;text-align:center;font-variant-numeric:tabular-nums;border-bottom:2px solid var(--ink);line-height:1.15}
+.goalpick output small{font-size:22px;margin-left:2px}
+.goalpick .btn{min-width:68px}
+.presets,.seg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rules{margin:0;padding:12px 16px 12px 32px;border:1px dashed var(--line);font-size:15px;color:var(--pencil)}
+
+/* game */
+.topbar{position:sticky;top:0;z-index:5;background:var(--paper);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0 10px;border-bottom:1.5px solid var(--ink)}
+.tb-title{display:flex;flex-direction:column;align-items:center;line-height:1.3}
+.tb-title .mt{font-family:var(--display);font-weight:700;font-size:20px;text-align:center}
+.lv{font-size:13px;font-weight:700;border:1.5px solid var(--ink);padding:0 8px;margin-top:3px}
+.score{text-align:right;white-space:nowrap}
+.score b{font-family:var(--display);font-size:34px;font-variant-numeric:tabular-nums}
+.score span{font-size:16px;margin-left:2px}
+.ruler{position:relative;height:28px;border:1.5px solid var(--ink);background:var(--sheet);overflow:hidden}
+.ruler i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hl);transition:width .5s}
+.ruler.hit i{background:#ffd8d2}
+.ruler::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 10%),repeating-linear-gradient(90deg,var(--pencil) 0 1px,transparent 1px 2%);background-size:100% 13px,100% 7px;background-repeat:no-repeat}
+.rulerlab{display:flex;justify-content:space-between;font-size:14px;color:var(--pencil);margin-top:4px;font-variant-numeric:tabular-nums}
+.rulerlab #stk{color:var(--red);font-weight:700}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1.5px solid var(--ink)}
+.qno{font-family:var(--display);font-weight:700;font-size:24px}
+.qno small{font-size:16px;color:var(--pencil)}
+.qno .tag{font-family:var(--body);font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--ink);padding:1px 8px;margin-left:10px;vertical-align:middle}
+.icon{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px;min-height:40px;padding:4px 12px;font-size:15px;font-weight:600}
+.icon:hover{background:var(--hl)}
+.prompt{font-size:22px;line-height:1.65;margin-top:6px}
+.prompt b{color:var(--ink);background:linear-gradient(transparent 60%,var(--hl) 60%)}
+.pinote{font-size:15px;color:var(--pencil);white-space:nowrap}
+.figbox{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0}
+.fig{width:100%;max-width:380px;height:auto}
+.fig .big{font-family:var(--body);font-weight:600;font-size:44px;fill:var(--ink)}
+.fig .big.q{fill:var(--red)}
+.fig .lbl{font-family:var(--body);font-weight:600;font-size:16px;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.fig .or{fill:var(--orange)} .fig .bl{fill:var(--blue)} .fig .vi{fill:var(--violet)} .fig .gd{fill:var(--good)}
+.fig .sm{font-family:var(--body);font-size:13px;fill:var(--pencil)}
+.sfwrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.sec{transition:transform 1.1s cubic-bezier(.5,0,.2,1);transform-box:view-box;transform-origin:0 0}
+.cl,.rl{transition:opacity .5s}
+.rl{opacity:0}
+.unf .rl{opacity:1}
+.unf .cl{opacity:0}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:16px 4px;border-top:1px dashed var(--line)}
+.step.cur{background:linear-gradient(90deg,#fffbe0,transparent 70%)}
+.step .sn{position:relative;width:32px;height:32px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:20px;margin-top:2px}
+.step.done .sn{color:var(--red)}
+.step.done .sn::after{content:'';position:absolute;inset:-2px;border:2px solid var(--red);border-radius:50%;transform:rotate(-10deg)}
+.sq{font-size:18px;margin-bottom:6px}
+.sq b{background:linear-gradient(transparent 60%,var(--hl) 60%)}
+.expr{font-size:22px;font-weight:500;line-height:2.4}
+.slot{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 5px;line-height:1.2}
+.slot input{font-family:var(--body);font-weight:600;font-size:23px;width:4.2em;text-align:center;padding:4px 2px;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;color:var(--blue)}
+.slot input:focus{outline:none;background:var(--hl)}
+.slot input.bad{color:var(--red);background:var(--red-soft);text-decoration:line-through}
+.slot input.good{background:var(--blue-soft)}
+.slot small{font-size:12.5px;color:var(--pencil);margin-top:3px}
+.slot .val{position:relative;display:inline-block;min-width:2.2em;text-align:center;color:var(--blue);font-weight:600;border-bottom:2px solid var(--ink);padding:0 6px}
+.slot .val::after,.blank.ok::after,.opt.ok::after,.tok.ok::after{content:'';position:absolute;inset:-5px -7px;border:2px solid var(--red);border-radius:50%;transform:rotate(-4deg);pointer-events:none}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 4px}
+.frac>span:first-child{border-bottom:2.5px solid var(--ink);padding:0 4px 3px}
+.frac>span:last-child{padding-top:3px}
+.frac .slot{margin:2px 0}
+.frac .slot input{width:3em;font-size:20px;padding:1px 2px}
+.frac .slot .val{border-bottom:0}
+.blank{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;min-width:4.6em;min-height:40px;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;font-family:var(--body);font-weight:600;font-size:21px;color:var(--blue);padding:0 10px 2px;margin:0 4px;vertical-align:bottom;line-height:1.3}
+.blank.active,.blank.hover{background:var(--hl)}
+.blank.ok{cursor:default}
+.blank.bad{color:var(--red);background:var(--red-soft);text-decoration:line-through;text-decoration-thickness:2px;animation:shake .35s}
+.bank{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.chip{font-family:var(--body);font-weight:600;font-size:20px;padding:7px 16px;min-height:48px;background:var(--sheet);border:1.5px solid var(--ink);border-radius:3px;box-shadow:3px 3px 0 var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.chip:hover{background:var(--hl)}
+.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.chip.ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);background:var(--hl)}
+.tip{font-size:14px;color:var(--pencil);margin-top:10px}
+.opts{display:flex;flex-wrap:wrap;gap:12px}
+.opt{position:relative;font-family:var(--body);font-weight:600;font-size:20px;padding:9px 22px;min-height:52px;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px}
+.opt:hover{background:var(--hl)}
+.opt.ok{color:var(--blue);background:var(--sheet)}
+.opt.no{color:var(--pencil);cursor:default;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1.5px),transparent calc(50% + 1.5px)),var(--sheet)}
+.tokens{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tok{position:relative;font-family:var(--body);font-weight:600;font-size:34px;min-width:66px;min-height:66px;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);font-variant-numeric:tabular-nums}
+.tok:hover,.tok.sel{background:var(--hl)}
+.tok.ok{color:var(--blue);background:var(--sheet)}
+.tok.sym{border:0;background:transparent;min-width:22px;cursor:default}
+.fb{min-height:1.6em;font-size:18px;margin-top:12px}
+.fb.good{font-family:var(--hand);font-size:34px;line-height:1.1;color:var(--red)}
+.fb.wrong{color:var(--red)}
+.fb.reveal{color:var(--violet)}
+.fb.info{color:var(--pencil)}
+.donebox{border:1.5px dashed var(--red);padding:12px 16px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:18px}
+.donebox.zero{border-color:var(--pencil)}
+.pts{font-family:var(--hand);font-size:44px;line-height:1;color:var(--red)}
+.donebox.zero .pts{color:var(--pencil)}
+.bonus{font-family:var(--body);font-size:15px;color:var(--red);margin-left:10px;vertical-align:middle}
+.lvmsg{font-weight:700;color:var(--violet)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* concept */
+.csent{font-size:21px;line-height:2.5;margin-top:8px}
+.example{border-left:4px solid var(--blue);background:var(--blue-soft);padding:12px 16px;margin-top:14px}
+.example .exl{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--blue);margin-bottom:2px}
+
+/* stamp */
+.stamp{width:150px;height:150px;border-radius:50%;border:4px solid var(--red);box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px var(--red);color:var(--red);display:grid;place-items:center;text-align:center;font-family:var(--hand);font-size:40px;line-height:.95;transform:rotate(-12deg);margin:0 auto;animation:stampIn .35s ease-out;opacity:.92}
+.stamp span{display:block;white-space:nowrap}
+.stamp.sm{width:96px;height:96px;font-size:26px;border-width:3px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--red)}
+@keyframes stampIn{from{transform:rotate(-12deg) scale(1.9);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.92}}
+
+/* result */
+.result{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.scorewrap{display:flex;align-items:center;gap:22px;justify-content:center;flex-wrap:wrap}
+.bigscore{font-family:var(--display);font-weight:700;font-size:84px;line-height:1;font-variant-numeric:tabular-nums}
+.bigscore small{font-size:28px;margin-left:4px}
+.win{font-size:20px;font-weight:600}
+.near{font-size:20px;color:var(--pencil)}
+.newbest{font-family:var(--hand);font-size:36px;color:var(--red);line-height:1}
+.nextgoal{font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:0;border:1.5px solid var(--ink)}
+.stats div{padding:10px 8px;text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats dt{font-size:14px;color:var(--pencil)}
+.stats dd{margin:0;font-family:var(--display);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums}
+.stats dd small{font-size:16px;color:var(--pencil)}
+
+/* records */
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:700;font-size:14px;color:var(--pencil);border-bottom:1.5px solid var(--ink)}
+.tablewrap{overflow-x:auto}
+
+/* overlay */
+.overlay{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--sheet);border:1.5px solid var(--ink);border-radius:3px;padding:28px 24px;max-width:420px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px}
+
+@media (max-width:640px){
+  h1{font-size:40px} h2{font-size:26px}
+  .cover{grid-template-columns:1fr;border-left-width:10px;padding:24px 18px}
+  .cover-fig{max-width:200px}
+  .grid2{grid-template-columns:1fr}
+  .expr{font-size:20px}
+  .slot input{width:3.7em;font-size:21px}
+  .prompt{font-size:20px}
+  .stats dd{font-size:22px}
+  .toc .m{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sec,.cl,.rl,.ruler i{transition:none}
+  .shake,.blank.bad,.stamp{animation:none}
+}
+.modepick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px;padding:12px 14px;min-height:66px}
+.mp:hover{background:#fffbe0}
+.mp.on{background:var(--hl);box-shadow:inset 0 0 0 2px var(--ink)}
+.mp b{font-size:18px}.mp span{font-size:14px;color:var(--pencil)}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.sheet.two2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cover-fig .pic{width:100%;max-width:190px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.lesson{position:relative;display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--ink);background:var(--sheet);border-radius:4px;padding:12px 14px;min-height:60px}
+.lesson:hover{background:#fffbe0}
+.lesson .ln{font-family:var(--display);font-weight:700;font-size:24px;width:1.2em;text-align:center}
+.lesson b{font-size:17px;word-break:keep-all}
+.lesson.done .ln{color:var(--red)}
+.lesson.done .ln::after{content:'';position:absolute;left:8px;top:50%;width:34px;height:34px;margin-top:-17px;border:2px solid var(--red);border-radius:50%;transform:rotate(-8deg)}
+.cdots{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 10px}
+.cdots span{width:18px;height:18px;border:1.5px solid var(--ink);background:var(--sheet)}
+.cdots span.d{background:var(--ink)}.cdots span.c{background:var(--hl)}
+.qcard .prompt{font-size:26px;line-height:1.5;margin:6px 0 14px;word-break:keep-all}
+.qcard .prompt b{background:linear-gradient(transparent 60%,var(--hl) 60%)}
+.stage{display:flex;flex-direction:column;align-items:center;gap:14px}
+/* 분수 */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-family:var(--body);font-weight:700;line-height:1.1;margin:0 .15em}
+.fr .nu{padding:0 .25em 2px}
+.fr .de{padding:2px .25em 0;border-top:.09em solid currentColor;align-self:stretch;text-align:center}
+.fr.big{font-size:46px}
+.fr.huge{font-size:72px}
+.fcard{display:flex;flex-direction:column;align-items:center;gap:10px;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);padding:14px 16px;min-width:150px;position:relative}
+.picbox{width:100%;display:flex;justify-content:center}
+.pic{width:100%;height:auto;display:block}
+.pic.bar{max-width:300px}
+.pic.pie{max-width:170px}
+.pic.tap [data-i]{cursor:pointer}
+.pic.tap [data-i]:hover{fill-opacity:.35}
+.cmprow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;width:100%;max-width:760px}
+.cmprow .fcard{height:100%}
+.pickrow .fcard{cursor:pointer;transition:background .12s}
+.pickrow .fcard:hover{background:#fffbe0}
+.pickrow .fcard.ok{box-shadow:inset 0 0 0 3px var(--blue)}
+.pickrow .fcard.ok::after{content:'';position:absolute;inset:6px;border:3px solid var(--red);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+.pickrow .fcard.no{cursor:default;opacity:.6;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1.5px),transparent calc(50% + 1.5px)),var(--sheet)}
+.vs{font-size:22px;color:var(--pencil);font-weight:600}
+.signhole{width:78px;height:78px;border:2.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:700;color:var(--blue);background:var(--sheet)}
+.sg{font-family:var(--body);font-weight:700;font-size:1.3em;color:var(--blue);display:inline-block;min-width:1em;text-align:center}
+.tchoices{display:flex;flex-direction:column;gap:12px;margin:14px auto 0;max-width:460px}
+.tchoices.signs3{flex-direction:row;max-width:760px}
+.tchoices.signs3 .tchoice{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tchoices.signs3 .tchoice .sg{font-size:46px;line-height:1}
+.tchoices.signs3 .tchoice small{font-size:16px;color:var(--pencil);font-weight:600;word-break:keep-all}
+.tchoice{position:relative;font-family:var(--body);font-weight:700;font-size:28px;min-height:76px;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);padding:8px}
+.tchoice:hover{background:var(--hl)}
+.tchoice.ok{color:var(--blue)}
+.tchoice.ok::after{content:'';position:absolute;inset:4px 14%;border:2.5px solid var(--red);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+.tchoice.no{color:var(--pencil);cursor:default;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px),var(--red) calc(50% + 1.5px),transparent calc(50% + 1.5px)),var(--sheet)}
+.tchoice .fr{font-size:30px}
+.eqline{font-size:30px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eqline .fr{font-size:34px}
+/* 배우기 */
+.lpics{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;width:100%}
+.lpics .pic.pie{max-width:220px}
+.lpics .pic.bar{max-width:420px}
+.lstack{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px}
+.lstack.row{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:none}
+.lstack.row .fcard{min-width:140px;flex:0 1 170px}
+.anat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:20px}
+.anat .fr{align-self:center}
+.tagu,.tagd{display:inline-block;font-weight:700;padding:0 8px;margin-right:6px;border-radius:3px}
+.tagu{background:var(--hl)}.tagd{background:var(--blue-soft);color:var(--blue)}
+.rulebox{border:2px solid var(--ink);background:#fffbe0;padding:12px 20px;font-size:24px;text-align:center;border-radius:4px;line-height:1.5;word-break:keep-all}
+.rulebox.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:21px;background:var(--sheet)}
+.rulebox.two>div{background:#fffbe0;padding:10px;border:1.5px solid var(--ink)}
+.rulebox .fr{font-size:30px}
+.signs{display:flex;flex-direction:column;gap:6px;font-size:24px;font-weight:600}
+.signs .sg{font-size:44px;margin-right:12px}
+.warn{font-size:20px;color:var(--red);font-weight:600;text-align:center;word-break:keep-all}
+.tallyline{font-size:24px;font-weight:700;color:var(--blue);min-height:1.4em;text-align:center}
+@media (max-width:760px){.sheet.two2{grid-template-columns:1fr}.qcard .prompt{font-size:22px}.fr.big{font-size:36px}.cmprow{gap:8px}.fcard{min-width:0;padding:10px}.signhole{width:58px;height:58px;font-size:34px}.rulebox.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript><p style="padding:20px">이 연습장은 자바스크립트가 켜져 있어야 해요.</p></noscript>
+<script>
+/* ================= 분수 크기 비교 ================= */
+const QP = new URLSearchParams(location.search), EMBED = QP.get('embed') === '1';
+const post = m => { try { parent.postMessage(Object.assign({ src: 'lp-game' }, m), '*'); } catch (e) {} };
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'frac.v1' + (EMBED ? '.' + (QP.get('sid') || '') : '');
+function load() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.best) return j; } catch (e) {} return { best: {}, sound: true, help: 1, learned: {} }; }
+let D = load(), G = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+
+/* ---------- 분수 ---------- */
+const FR = (a, b) => ({ a, b });
+const val = f => f.a / f.b;
+const key = f => `${f.a}/${f.b}`;
+const fr = (f, cls = '') => `<span class="fr ${cls}"><span class="nu">${f.a}</span><span class="de">${f.b}</span></span>`;
+const KO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '십일', '십이'];
+const fsay = f => `${KO[f.b]}분의 ${KO[f.a]}`;
+const speak = t => t.replace(/(\d+)\/(\d+)/g, (_, a, b) => `${KO[+b]}분의 ${KO[+a]}`).replace(/>/g, ' 크다 ').replace(/</g, ' 작다 ');
+const jo = (w, c, v) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch % 28 ? c : v; };
+const SIGN_WORD = { '>': '왼쪽이 더 커요', '=': '크기가 같아요', '<': '오른쪽이 더 커요' };
+const cmp = (x, y) => val(x) > val(y) + 1e-9 ? '>' : val(x) < val(y) - 1e-9 ? '<' : '=';
+
+/* ---------- 그림: 띠와 피자 ---------- */
+const COL = ['var(--blue)', 'var(--red)'];
+function bar(f, opt = {}) {
+  const W = 300, Hh = 64, w = W / f.b, c = opt.color || COL[0], filled = opt.filled ?? f.a;
+  let s = `<svg class="pic bar${opt.tap ? ' tap' : ''}" viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="${f.b}칸 중 ${filled}칸 색칠">`;
+  for (let i = 0; i < f.b; i++) s += `<rect ${opt.tap ? `data-i="${i}" ` : ''}x="${i * w}" y="0" width="${w}" height="${Hh}" fill="${i < filled ? c : 'var(--sheet)'}" fill-opacity="${i < filled ? .82 : 1}" stroke="var(--ink)" stroke-width="2"/>`;
+  return s + '</svg>';
+}
+function pie(f, opt = {}) {
+  const r = 70, c = opt.color || COL[0], filled = opt.filled ?? f.a, cx = 75, cy = 75;
+  let s = `<svg class="pic pie${opt.tap ? ' tap' : ''}" viewBox="0 0 150 150" role="img" aria-label="${f.b}조각 중 ${filled}조각 색칠">`;
+  if (f.b === 1) return s + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${filled ? c : 'var(--sheet)'}" fill-opacity=".82" stroke="var(--ink)" stroke-width="2"/></svg>`;
+  for (let i = 0; i < f.b; i++) {
+    const a0 = i / f.b * 2 * Math.PI, a1 = (i + 1) / f.b * 2 * Math.PI;
+    const x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0), x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+    s += `<path ${opt.tap ? `data-i="${i}" ` : ''}d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${i < filled ? c : 'var(--sheet)'}" fill-opacity="${i < filled ? .82 : 1}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  return s + '</svg>';
+}
+const picOf = (f, kind, color) => (kind === 'pie' ? pie : bar)(f, { color });
+
+/* ---------- 문제 만들기 ---------- */
+const MODES = {
+  'same-pick': { title: '분모가 같은 분수 · 더 큰 것 고르기', kind: 'same', ask: 'pick' },
+  'same-sign': { title: '분모가 같은 분수 · >, =, < 넣기', kind: 'same', ask: 'sign' },
+  'unit-pick': { title: '단위분수 · 더 큰 것 고르기', kind: 'unit', ask: 'pick' },
+  'unit-sign': { title: '단위분수 · >, =, < 넣기', kind: 'unit', ask: 'sign' },
+  'mix': { title: '모두 섞어서', kind: 'mix', ask: 'mix' }
+};
+const HINT = {
+  same: d => `두 분수 모두 분모가 <b>${d}</b>로 같아요. 색칠한 칸이 더 많은 쪽, <b>분자가 더 큰 쪽</b>이 더 커요.`,
+  unit: () => `두 분수 모두 분자가 <b>1</b>이에요. 많이 나눌수록 한 조각이 작아져요. <b>분모가 작은 쪽</b>이 더 커요.`
+};
+function pairSame(eqOk) {
+  const b = R(3, 10);
+  if (eqOk && Math.random() < .15) { const a = R(1, b - 1); return [FR(a, b), FR(a, b)]; }
+  let a1 = R(1, b - 1), a2 = R(1, b - 1); while (a2 === a1) a2 = R(1, b - 1);
+  return [FR(a1, b), FR(a2, b)];
+}
+function pairUnit(eqOk) {
+  if (eqOk && Math.random() < .15) { const b = R(2, 9); return [FR(1, b), FR(1, b)]; }
+  let b1 = R(2, 10), b2 = R(2, 10); while (b2 === b1) b2 = R(2, 10);
+  return [FR(1, b1), FR(1, b2)];
+}
+function makeQ() {
+  const m = MODES[G.mode];
+  const kind = m.kind === 'mix' ? pick(['same', 'unit']) : m.kind;
+  const ask = m.ask === 'mix' ? pick(['pick', 'pick', 'sign']) : m.ask;
+  const [x, y] = kind === 'same' ? pairSame(ask === 'sign') : pairUnit(ask === 'sign');
+  const hint = kind === 'same' ? HINT.same(x.b) : HINT.unit();
+  const picKind = kind === 'unit' ? 'pie' : 'bar';
+  if (ask === 'sign') {
+    const ans = cmp(x, y);
+    return { kind, ask, x, y, ans, picKind, hint, prompt: '○ 안에 알맞은 것을 골라요.', speak: `${fsay(x)}, ${fsay(y)}. 알맞은 기호를 골라요.`, done: `${key(x)} ${ans} ${key(y)}` };
+  }
+  const big = Math.random() < .7, bigger = cmp(x, y) === '>' ? x : y, smaller = bigger === x ? y : x;
+  const ans = key(big ? bigger : smaller);
+  return { kind, ask, x, y, big, ans, picKind, hint: big ? hint : hint.replace('더 커요', '더 커요. 그러니까 반대쪽이 더 작아요'),
+    prompt: `<b>더 ${big ? '큰' : '작은'}</b> 분수를 눌러요.`, speak: `더 ${big ? '큰' : '작은'} 분수를 눌러요. ${fsay(x)}, ${fsay(y)}.`,
+    done: `${key(bigger)} > ${key(smaller)}` };
+}
+
+/* ---------- 소리·읽어 주기 ---------- */
+let AC = null;
+function tone(fs, dur = .1) { if (!D.sound) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime; fs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; const st = t + i * dur; g.gain.setValueAtTime(.0001, st); g.gain.exponentialRampToValueAtTime(.2, st + .02); g.gain.exponentialRampToValueAtTime(.0001, st + dur); o.connect(g).connect(AC.destination); o.start(st); o.stop(st + dur + .03); }); } catch (e) {} }
+const sGood = () => tone([660, 880]), sBad = () => tone([220, 180], .14), sWin = () => tone([523, 659, 784, 1046], .12), sTick = () => tone([900], .05);
+const canSpeak = 'speechSynthesis' in window;
+const plain = t => String(t).replace(/<span class="fr[^"]*"><span class="nu">(\d+)<\/span><span class="de">(\d+)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
+function say(t) { if (!canSpeak) return; try { const u = new SpeechSynthesisUtterance(speak(plain(t))); u.lang = 'ko-KR'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+
+/* ---------- 화면 공통 ---------- */
+const app = $('#app');
+const setScreen = html => { app.innerHTML = html; window.scrollTo(0, 0); };
+const sayBtn = () => canSpeak ? '<button class="icon" id="say" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>읽어 주기</button>' : '';
+function stampOverlay(title, msg, buttons) { sWin(); const ov = document.createElement('div'); ov.className = 'overlay'; ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="stamp" aria-hidden="true"><span>참<br>잘했어요</span></div><h2>${title}</h2><p>${msg}</p>${buttons}</div>`; document.body.appendChild(ov); const f = ov.querySelector('button'); f && f.focus(); return ov; }
+const fcard = (f, pic, color, attrs = '') => `<div class="fcard" ${attrs}>${fr(f, 'big')}${pic ? `<div class="picbox">${picOf(f, pic, color)}</div>` : ''}</div>`;
+const signRow = (x, y, pic, mid = '?') => `<div class="cmprow">${fcard(x, pic, COL[0])}<div class="signhole" id="hole">${mid}</div>${fcard(y, pic, COL[1])}</div>`;
+
+/* ---------- 배우기 ---------- */
+const LESSONS = [
+  { title: '분수 알아보기', cards: [
+    { type: 'info', html: () => `<div class="lpics">${pie(FR(0, 4))}</div>`, text: '피자 한 판을 <b>똑같이 4조각</b>으로 나눴어요.' },
+    { type: 'fill', f: FR(3, 4), shape: 'pie', text: '피자 <b>3조각</b>을 눌러서 색칠해요.', done: '4조각 중 3조각을 색칠했어요. 이것을 <b>4분의 3</b>이라고 해요.' },
+    { type: 'info', html: () => `<div class="lpics">${pie(FR(3, 4))}<div class="anat">${fr(FR(3, 4), 'huge')}<p><span class="tagu">위 · 분자</span> 색칠한 조각 3</p><p><span class="tagd">아래 · 분모</span> 똑같이 나눈 조각 4</p></div></div>`, text: '아래 숫자는 <b>분모</b>, 위 숫자는 <b>분자</b>예요. 읽을 때는 아래부터 "4분의 3".', say: '아래 숫자는 분모, 위 숫자는 분자예요. 읽을 때는 아래부터, 사분의 삼.' },
+    { type: 'fill', f: FR(2, 5), shape: 'bar', text: '띠를 <b>5칸</b>으로 나눴어요. <b>2칸</b>을 눌러서 색칠해요.', done: '5칸 중 2칸, <b>5분의 2</b>예요.' },
+    { type: 'quiz', make: () => picQuiz() }, { type: 'quiz', make: () => picQuiz() }, { type: 'quiz', make: () => picQuiz() }
+  ] },
+  { title: '분모가 같은 분수 비교', cards: [
+    { type: 'info', html: () => `<div class="lstack">${fcard(FR(2, 5), 'bar', COL[0])}${fcard(FR(4, 5), 'bar', COL[1])}</div>`, text: '두 분수 모두 <b>5칸</b>으로 나눴어요. 분모가 5로 같아요.' },
+    { type: 'pick', x: FR(2, 5), y: FR(4, 5), pic: 'bar', text: '색칠한 칸이 <b>더 많은</b> 쪽을 눌러요.', done: '4칸이 2칸보다 많아요. 그래서 5분의 4가 더 커요.' },
+    { type: 'info', html: () => `<div class="rulebox">분모가 같으면<br><b>분자가 큰 분수가 더 커요.</b></div>${signRow(FR(4, 5), FR(2, 5), 'bar', '&gt;')}`, text: '분모가 같으면 <b>분자만 비교</b>하면 돼요.', say: '분모가 같으면 분자가 큰 분수가 더 커요. 분자만 비교하면 돼요.' },
+    { type: 'info', html: () => `<div class="signs"><p><span class="sg">&gt;</span> 왼쪽이 더 커요</p><p><span class="sg">=</span> 크기가 같아요</p><p><span class="sg">&lt;</span> 오른쪽이 더 커요</p></div>`, text: '기호는 <b>입을 벌린 쪽</b>이 더 커요. 큰 쪽을 먹으려고 입을 벌려요.', say: '기호는 입을 벌린 쪽이 더 커요. 큰 쪽을 먹으려고 입을 벌려요.' },
+    { type: 'quiz', make: () => cmpQuiz('same', 'pick') }, { type: 'quiz', make: () => cmpQuiz('same', 'pick') }, { type: 'quiz', make: () => cmpQuiz('same', 'sign') }
+  ] },
+  { title: '단위분수 비교', cards: [
+    { type: 'info', html: () => `<div class="lstack row">${fcard(FR(1, 2), 'pie', COL[0])}${fcard(FR(1, 4), 'pie', COL[1])}</div>`, text: '똑같은 피자예요. 왼쪽은 <b>2조각</b>, 오른쪽은 <b>4조각</b>으로 나눠서 <b>1조각</b>씩 색칠했어요.', say: '똑같은 피자예요. 왼쪽은 2조각, 오른쪽은 4조각으로 나눠서 1조각씩 색칠했어요.' },
+    { type: 'pick', x: FR(1, 2), y: FR(1, 4), pic: 'pie', text: '어느 조각이 <b>더 커요</b>? 눌러요.', done: '2분의 1 조각이 더 커요.' },
+    { type: 'info', html: () => `<div class="lstack row">${fcard(FR(1, 2), 'pie', COL[0])}${fcard(FR(1, 3), 'pie', COL[0])}${fcard(FR(1, 6), 'pie', COL[0])}${fcard(FR(1, 8), 'pie', COL[0])}</div>`, text: '<b>많이 나눌수록</b> 한 조각이 점점 <b>작아져요</b>.' },
+    { type: 'info', html: () => `<div class="rulebox">분자가 1이면<br><b>분모가 작은 분수가 더 커요.</b></div>${signRow(FR(1, 2), FR(1, 4), 'pie', '&gt;')}<p class="warn">조심! 4가 2보다 크지만, 4분의 1은 2분의 1보다 <b>작아요</b>.</p>`, text: '분자가 1인 분수를 <b>단위분수</b>라고 해요.', say: '분자가 1인 분수를 단위분수라고 해요. 분자가 1이면 분모가 작은 분수가 더 커요. 조심! 4가 2보다 크지만, 사분의 일은 이분의 일보다 작아요.' },
+    { type: 'quiz', make: () => cmpQuiz('unit', 'pick') }, { type: 'quiz', make: () => cmpQuiz('unit', 'pick') }, { type: 'quiz', make: () => cmpQuiz('unit', 'sign') }
+  ] },
+  { title: '무엇이 같은지 보고 비교하기', cards: [
+    { type: 'info', html: () => `<div class="rulebox two"><div><b>분모가 같으면</b><br>분자가 큰 쪽이 커요<br>${fr(FR(3, 7))} &gt; ${fr(FR(2, 7))}</div><div><b>분자가 1이면</b><br>분모가 작은 쪽이 커요<br>${fr(FR(1, 3))} &gt; ${fr(FR(1, 7))}</div></div>`, text: '비교하기 전에 <b>무엇이 같은지</b> 먼저 봐요.', say: '비교하기 전에 무엇이 같은지 먼저 봐요. 분모가 같으면 분자가 큰 쪽이 커요. 분자가 1이면 분모가 작은 쪽이 커요.' },
+    { type: 'quiz', make: () => sameWhatQuiz('same') }, { type: 'quiz', make: () => sameWhatQuiz('unit') },
+    { type: 'quiz', make: () => cmpQuiz('same', 'pick', true) }, { type: 'quiz', make: () => cmpQuiz('unit', 'pick', true) }, { type: 'quiz', make: () => cmpQuiz(pick(['same', 'unit']), 'sign', true) }
+  ] }
+];
+function picQuiz() {
+  const b = R(3, 8), a = R(1, b - 1), f = FR(a, b);
+  const wrongs = [FR(b - a, b), FR(a, b + 1), FR(b, a)].filter(w => w.a !== a || w.b !== b);
+  const opts = shuffle([f, ...shuffle(wrongs).slice(0, 2)].filter((v, i, s) => s.findIndex(z => key(z) === key(v)) === i));
+  return { pic: (Math.random() < .5 ? pie : bar)(f), q: '색칠한 부분을 분수로 나타내면?', ans: key(f), opts: opts.map(key), hint: `똑같이 <b>${b}</b>조각으로 나눴어요(분모). 색칠한 것은 <b>${a}</b>조각(분자)이에요.` };
+}
+function cmpQuiz(kind, ask, noPic) {
+  const [x, y] = kind === 'same' ? pairSame(false) : pairUnit(false), pk = kind === 'unit' ? 'pie' : 'bar';
+  const hint = kind === 'same' ? HINT.same(x.b) : HINT.unit();
+  if (ask === 'sign') return { cmp: [x, y], pk: noPic ? '' : pk, sign: true, q: '○ 안에 알맞은 기호를 골라요.', ans: cmp(x, y), opts: ['>', '=', '<'], hint };
+  const bigger = cmp(x, y) === '>' ? x : y;
+  return { cmp: [x, y], pk: noPic ? '' : pk, q: '<b>더 큰</b> 분수를 눌러요.', ans: key(bigger), hint };
+}
+function sameWhatQuiz(kind) {
+  const [x, y] = kind === 'same' ? pairSame(false) : pairUnit(false);
+  return { cmp: [x, y], pk: '', still: true, q: '두 분수에서 <b>무엇이 같아요</b>?', ans: kind === 'same' ? '분모가 같아요' : '분자가 1로 같아요', opts: ['분모가 같아요', '분자가 1로 같아요'], hint: kind === 'same' ? '아래 숫자(분모)를 봐요.' : '위 숫자(분자)를 봐요.' };
+}
+
+function learn(li, ci = 0) {
+  const L = LESSONS[li], c = L.cards[ci], last = ci === L.cards.length - 1;
+  const q = c.type === 'quiz' ? c.make() : null;
+  let tries = 0, done = false, filled = 0;
+  const text = q ? q.q : c.text;
+  const body = () => {
+    if (c.type === 'info') return c.html();
+    if (c.type === 'fill') return `<div class="lpics">${(c.shape === 'pie' ? pie : bar)(c.f, { tap: true, filled: 0 })}</div><p class="tallyline" id="tally">0조각</p>`;
+    if (c.type === 'pick') return `<div class="cmprow pickrow">${fcard(c.x, c.pic, COL[0], `data-v="${key(c.x)}" role="button" tabindex="0"`)}${fcard(c.y, c.pic, COL[1], `data-v="${key(c.y)}" role="button" tabindex="0"`)}</div>`;
+    if (q.pic) return `<div class="lpics">${q.pic}</div>`;
+    if (q.sign || q.still) return signRow(q.cmp[0], q.cmp[1], q.pk, q.still ? '' : '?');
+    return `<div class="cmprow pickrow">${fcard(q.cmp[0], q.pk, COL[0], `data-v="${key(q.cmp[0])}" role="button" tabindex="0"`)}${fcard(q.cmp[1], q.pk, COL[1], `data-v="${key(q.cmp[1])}" role="button" tabindex="0"`)}</div>`;
+  };
+  setScreen(`<div class="wrap">
+    <button class="btn ghost sm back" type="button" id="bk">← ${EMBED ? '과제 목록으로' : '처음으로'}</button>
+    <article class="sheet qcard"><div class="qhead"><span class="qno">배우기 ${li + 1} · ${esc(L.title)}<small> · ${ci + 1} / ${L.cards.length}</small></span>${sayBtn()}</div>
+      <div class="cdots" aria-hidden="true">${L.cards.map((_, k) => `<span class="${k < ci ? 'd' : k === ci ? 'c' : ''}"></span>`).join('')}</div>
+      <p class="prompt" id="prompt">${text}</p>
+      <div class="stage">${body()}</div>
+      <div id="ans"></div><p class="fb" id="fb" role="status"></p><div class="actions" id="acts"></div>
+    </article></div>`);
+  const next = () => {
+    if (!last) return learn(li, ci + 1);
+    D.learned = D.learned || {}; D.learned[li] = true; save();
+    if (EMBED) post({ type: 'session', mode: 'learn-' + (li + 1), achieved: true, score: 0 });
+    const ov = stampOverlay(`배우기 ${li + 1} 끝`, `${esc(L.title)}을(를) 배웠어요.`, EMBED ? '<button class="btn big blue" type="button" id="ok1">과제 목록으로</button>' : `${li < LESSONS.length - 1 ? `<button class="btn big blue" type="button" id="ok2">다음 배우기: ${esc(LESSONS[li + 1].title)}</button>` : ''}<button class="btn ghost" type="button" id="ok1">처음으로</button>`);
+    $('#ok1').onclick = () => { ov.remove(); EMBED ? post({ type: 'close' }) : home(); };
+    if ($('#ok2')) $('#ok2').onclick = () => { ov.remove(); learn(li + 1); };
+  };
+  const showNext = msg => { done = true; if (msg) { $('#fb').className = 'fb good'; $('#fb').innerHTML = msg; say(msg); } $('#acts').innerHTML = `<button class="btn blue big" type="button" id="nx" style="width:auto">${last ? '다 배웠어요 →' : '다음 →'}</button>`; $('#nx').onclick = next; $('#nx').focus(); };
+  const miss = (reveal, ans) => { sBad(); tries++; $('#fb').className = 'fb wrong'; $('#fb').innerHTML = `다시 해 봐요. <span class="hl">힌트</span> ${q ? q.hint : c.hint || ''}`; if (q && tries >= 2) { reveal(); showNext(`정답은 <b>${ans}</b>예요.`); } };
+  $('#bk').onclick = () => EMBED ? post({ type: 'close' }) : home();
+  if ($('#say')) $('#say').onclick = () => say(c.say || text);
+  if (c.type === 'info') showNext();
+  if (c.type === 'fill') $$('.pic.tap [data-i]').forEach(p => p.addEventListener('click', () => {
+    if (done) return; const on = p.dataset.on === '1'; p.dataset.on = on ? '0' : '1'; p.setAttribute('fill', on ? 'var(--sheet)' : COL[0]); p.setAttribute('fill-opacity', on ? 1 : .82);
+    filled = $$('.pic.tap [data-on="1"]').length; $('#tally').textContent = `${filled}조각`; sTick(); say(`${filled}`);
+    if (filled === c.f.a) { sGood(); showNext(c.done); } else if (filled > c.f.a) { $('#fb').className = 'fb wrong'; $('#fb').textContent = `${c.f.a}조각만 색칠해요. 많이 칠한 조각을 한 번 더 누르면 지워져요.`; } else $('#fb').textContent = '';
+  }));
+  const pickWire = (ans, okMsg) => $$('.pickrow .fcard').forEach(card => { const go = () => { if (done || card.classList.contains('no')) return; if (card.dataset.v === ans) { card.classList.add('ok'); sGood(); showNext(okMsg); } else { card.classList.add('no'); miss(() => $$('.pickrow .fcard').forEach(x => x.dataset.v === ans && x.classList.add('ok')), ans.replace(/(\d+)\/(\d+)/, (_, a, b) => `${b}분의 ${a}`)); } }; card.onclick = go; card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  if (c.type === 'pick') pickWire(key(cmp(c.x, c.y) === '>' ? c.x : c.y), c.done);
+  if (q && !q.opts) pickWire(q.ans, pick(['맞았어요!', '잘했어요!', '정답이에요!']));
+  if (q && q.opts) {
+    const lab = o => q.sign ? `<span class="sg">${esc(o)}</span><small>${SIGN_WORD[o]}</small>` : /^\d+\/\d+$/.test(o) ? fr(FR(+o.split('/')[0], +o.split('/')[1])) : esc(o);
+    $('#ans').innerHTML = `<div class="tchoices ${q.sign ? 'signs3' : ''}">${q.opts.map(o => `<button class="tchoice" type="button" data-v="${esc(o)}">${lab(o)}</button>`).join('')}</div>`;
+    $$('.tchoice').forEach(b => b.onclick = () => {
+      if (b.disabled || done) return;
+      if (b.dataset.v === q.ans) { b.classList.add('ok'); sGood(); if (q.sign) $('#hole').innerHTML = esc(q.ans); showNext(pick(['맞았어요!', '잘했어요!', '정답이에요!'])); }
+      else { b.classList.add('no'); b.disabled = true; miss(() => { $$('.tchoice').forEach(x => { if (x.dataset.v === q.ans) x.classList.add('ok'); x.disabled = true; }); if (q.sign) $('#hole').innerHTML = esc(q.ans); }, q.sign ? `${q.ans} (${SIGN_WORD[q.ans]})` : q.ans.replace(/(\d+)\/(\d+)/, (_, a, b) => `${b}분의 ${a}`)); }
+    });
+  }
+  setTimeout(() => say(c.say || text), 300);
+}
+
+/* ---------- 처음 화면 ---------- */
+function home() {
+  let mode = D.mode || 'same-pick', goal = D.goal || 50;
+  const draw = () => setScreen(`<div class="wrap">
+    <header class="cover"><div class="cover-main"><p class="kicker">분수</p><h1>분수 크기 비교</h1><p class="sub">그림을 보고 어느 분수가 더 큰지 알아봐요</p></div><div class="cover-fig">${pie(FR(3, 8))}</div></header>
+    <section class="sheet"><p class="label">1단계 · 배우기</p><p class="small" style="margin-bottom:10px">처음이면 1번부터 차례로 배워요. 다 배운 것에는 빨간 동그라미가 그려져요.</p><div class="lessons">${LESSONS.map((l, i) => `<button class="lesson ${D.learned && D.learned[i] ? 'done' : ''}" type="button" data-l="${i}"><span class="ln">${i + 1}</span><b>${esc(l.title)}</b></button>`).join('')}</div></section>
+    <section class="sheet"><p class="label">2단계 · 무엇을 연습할까요?</p><div class="modepick">${Object.entries(MODES).map(([k, v]) => `<button class="mp ${k === mode ? 'on' : ''}" type="button" data-m="${k}"><b>${v.title.split(' · ')[0]}</b><span>${v.title.split(' · ')[1] || ''}${D.best[k] ? ` · 최고 ${D.best[k]}점` : ''}</span></button>`).join('')}</div></section>
+    <section class="sheet two2"><div><p class="label">그림 도움</p><div class="presets"><button class="pill ${D.help ? 'on' : ''}" type="button" data-h="1">그림 보며 풀기</button><button class="pill ${D.help ? '' : 'on'}" type="button" data-h="0">그림 없이 (틀리면 보여 줘요)</button></div></div>
+      <div><p class="label">목표 점수</p><div class="presets">${[30, 50, 80, 100].map(x => `<button class="pill ${x === goal ? 'on' : ''}" type="button" data-g="${x}">${x}점</button>`).join('')}</div></div></section>
+    <button class="btn big blue" type="button" id="go">시작하기</button>
+    <footer class="foot"><button class="textbtn" type="button" id="snd">소리 ${D.sound ? '켜짐' : '꺼짐'}</button></footer></div>`);
+  const wire = () => { $$('[data-l]').forEach(b => b.onclick = () => learn(+b.dataset.l)); $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; D.mode = mode; save(); draw(); wire(); }); $$('[data-h]').forEach(b => b.onclick = () => { D.help = +b.dataset.h; save(); draw(); wire(); }); $$('[data-g]').forEach(b => b.onclick = () => { goal = +b.dataset.g; D.goal = goal; save(); draw(); wire(); }); $('#go').onclick = () => start(mode, goal, D.help ? 1 : 2); $('#snd').onclick = () => { D.sound = !D.sound; save(); draw(); wire(); }; };
+  draw(); wire();
+}
+
+/* ---------- 게임 ---------- */
+function start(mode, goal, level) { G = { mode: MODES[mode] ? mode : 'same-pick', goal, level, score: 0, streak: 0, solved: 0, first: 0, goalHit: false, stamps: 0 }; nextQ(); }
+function nextQ() {
+  const q = G.q = makeQ(); G.tries = 0; G.done = false; G.showPic = G.level === 1;
+  setScreen(`<div class="wrap">
+  <div class="topbar"><button class="btn ghost sm" type="button" id="quit">그만하기</button>
+    <div class="tb-title"><span class="mt">${esc(MODES[G.mode].title)}</span></div>
+    <div class="score"><b id="sc">${G.score}</b><span>점</span></div></div>
+  <div class="progress"><div class="ruler" id="gbar"><i id="gb"></i></div><div class="rulerlab"><span>0</span><span id="stk"></span><span>목표 <b>${G.goal}</b>점</span></div></div>
+  <article class="sheet qcard"><div class="qhead"><span class="qno">문제 ${G.solved + 1}</span>${sayBtn()}</div>
+    <p class="prompt" id="prompt">${q.prompt}</p>
+    <div class="stage" id="stage"></div>
+    <div id="ans"></div><p class="fb" id="fb" role="status"></p><div id="donebox"></div><div class="actions" id="acts"></div>
+  </article></div>`);
+  $('#quit').onclick = end; $('#say') && ($('#say').onclick = () => say(q.speak));
+  drawStage(); updateTop(); setTimeout(() => say(q.speak), 250);
+}
+function drawStage() {
+  const q = G.q, pk = G.showPic ? q.picKind : '';
+  if (q.ask === 'sign') {
+    $('#stage').innerHTML = signRow(q.x, q.y, pk);
+    if (!$('#ans').innerHTML) {
+      $('#ans').innerHTML = `<div class="tchoices signs3">${['>', '=', '<'].map(o => `<button class="tchoice" type="button" data-v="${o}"><span class="sg">${esc(o)}</span><small>${SIGN_WORD[o]}</small></button>`).join('')}</div>`;
+      $$('.tchoice').forEach(b => b.onclick = () => { if (b.disabled || G.done) return; if (b.dataset.v === q.ans) { b.classList.add('ok'); $('#hole').textContent = q.ans; right(); } else { b.classList.add('no'); b.disabled = true; wrong(() => { $$('.tchoice').forEach(x => { if (x.dataset.v === q.ans) x.classList.add('ok'); x.disabled = true; }); $('#hole').textContent = q.ans; }); } });
+    }
+    return;
+  }
+  const marks = {}; $$('.pickrow .fcard').forEach(c => marks[c.dataset.v] = c.className);
+  $('#stage').innerHTML = `<div class="cmprow pickrow">${fcard(q.x, pk, COL[0], `data-v="${key(q.x)}" role="button" tabindex="0"`)}<div class="vs">와</div>${fcard(q.y, pk, COL[1], `data-v="${key(q.y)}" role="button" tabindex="0"`)}</div>`;
+  $$('.pickrow .fcard').forEach(c => { if (marks[c.dataset.v]) c.className = marks[c.dataset.v];
+    const go = () => { if (G.done || c.classList.contains('no')) return; if (c.dataset.v === q.ans) { c.classList.add('ok'); right(); } else { c.classList.add('no'); wrong(() => $$('.pickrow .fcard').forEach(x => x.dataset.v === q.ans && x.classList.add('ok'))); } };
+    c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+function updateTop() { $('#sc').textContent = G.score; const p = Math.min(100, G.score / G.goal * 100); $('#gb').style.width = p + '%'; $('#gbar').classList.toggle('hit', G.score >= G.goal); $('#stk').textContent = G.streak >= 2 ? `${G.streak}문제 연속 정답` : ''; }
+function fb(t, k) { const e = $('#fb'); e.className = 'fb ' + k; e.innerHTML = t; }
+function wrong(reveal) {
+  sBad(); G.tries++; const card = $('.qcard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  if (!G.showPic) { G.showPic = true; drawStage(); }
+  if (G.tries >= 2) { reveal(); fb(`정답을 보여 줄게요. ${G.q.hint}`, 'reveal'); finish(0, 0); return; }
+  fb(`다시 해 봐요. <span class="hl">힌트</span> ${G.q.hint}`, 'wrong'); say('다시 해 봐요. ' + G.q.hint);
+}
+function right() {
+  sGood(); const perfect = G.tries === 0, pts = perfect ? 10 : 5; let bonus = 0;
+  if (perfect) { G.streak++; G.first++; if (G.streak >= 3) bonus = 5; } else G.streak = 0;
+  G.score += pts + bonus; fb(pick(['맞았어요', '잘했어요', '정답', '좋아요']), 'good'); finish(pts, bonus);
+}
+function finish(pts, bonus) {
+  const q = G.q; G.done = true; G.solved++; if (!pts) G.streak = 0;
+  if (!G.showPic) { G.showPic = true; drawStage(); }
+  D.best[G.mode] = Math.max(D.best[G.mode] || 0, G.score); save();
+  const parts = q.done.split(' ');
+  $('#donebox').innerHTML = `<div class="donebox ${pts ? '' : 'zero'}"><p class="pts">+${pts + bonus}${bonus ? '<span class="bonus">연속 정답 +5 포함</span>' : ''}</p><p class="eqline">${fr(FR(...parts[0].split('/').map(Number)))} <span class="sg">${esc(parts[1])}</span> ${fr(FR(...parts[2].split('/').map(Number)))}</p></div>`;
+  const A = fsay(FR(...parts[0].split('/').map(Number))), B = fsay(FR(...parts[2].split('/').map(Number)));
+  say(parts[1] === '=' ? `${A}${jo(A, '과', '와')} ${B}${jo(B, '은', '는')} 크기가 같아요` : `${A}${jo(A, '은', '는')} ${B}보다 ${parts[1] === '>' ? '커요' : '작아요'}`);
+  $('#acts').innerHTML = '<button class="btn blue big" type="button" id="nq" style="width:auto">다음 문제 →</button>'; $('#nq').onclick = nextQ; setTimeout(() => { const n = $('#nq'); if (n && !$('.overlay')) n.focus(); }, 80);
+  updateTop();
+  if (G.score >= G.goal && !G.goalHit) { G.goalHit = true; G.stamps++; post({ type: 'goal', mode: G.mode, score: G.score, goal: G.goal, level: G.level });
+    setTimeout(() => { const ov = stampOverlay(`목표 ${G.goal}점 달성`, '도장을 하나 받았어요. 더 해 볼까요?', '<button class="btn big blue" type="button" id="up">목표 +30점 올려서 계속하기</button><button class="btn ghost" type="button" id="fin">여기서 끝내기</button>'); $('#up').onclick = () => { G.goal += 30; G.goalHit = false; ov.remove(); updateTop(); $('#nq').focus(); }; $('#fin').onclick = () => { ov.remove(); end(); }; }, 500); }
+}
+function end() {
+  const ov = $('.overlay'); if (ov) ov.remove();
+  if (!G || !G.solved) { if (EMBED) post({ type: 'close' }); else home(); G = null; return; }
+  const g = G, ok = g.stamps > 0 || g.score >= g.goal;
+  if (EMBED) post({ type: 'session', mode: g.mode, score: g.score, goal: g.goal, achieved: ok, solved: g.solved, first: g.first, level: g.level });
+  setScreen(`<div class="wrap"><article class="sheet result"><p class="label">${esc(MODES[g.mode].title)}</p>
+    <div class="scorewrap"><div class="bigscore">${g.score}<small>점</small></div>${ok ? '<div class="stamp sm" aria-label="참 잘했어요 도장"><span>참<br>잘했어요</span></div>' : ''}</div>
+    <p class="${ok ? 'win' : 'near'}">${ok ? '목표를 넘었어요.' : `목표까지 ${g.goal - g.score}점 남았어요. 다음엔 할 수 있어요.`}</p>
+    <dl class="stats"><div><dt>푼 문제</dt><dd>${g.solved}</dd></div><div><dt>바로 맞힌 문제</dt><dd>${g.first}</dd></div><div><dt>최고 기록</dt><dd>${D.best[g.mode] || 0}</dd></div></dl>
+    <div class="actions" style="justify-content:center"><button class="btn ghost" type="button" id="back">${EMBED ? '과제 목록으로' : '처음으로'}</button><button class="btn blue" type="button" id="again">다시 하기</button></div></article></div>`);
+  $('#back').onclick = () => EMBED ? post({ type: 'close' }) : home(); $('#again').onclick = () => start(g.mode, g.goal, g.level); G = null;
+}
+window.addEventListener('message', e => { if (e.source !== parent) return; const m = e.data; if (m && m.src === 'lp-host' && m.type === 'end' && G) end(); });
+
+if (EMBED && /^learn-\d$/.test(QP.get('mode') || '')) learn(Math.min(LESSONS.length, +QP.get('mode').slice(6)) - 1);
+else if (EMBED) start(QP.get('mode') || 'same-pick', +QP.get('goal') || 50, Math.min(2, Math.max(1, +QP.get('level') || 1)));
+else home();
+</script>
+</body>
+</html>
